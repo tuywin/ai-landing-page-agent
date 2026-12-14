@@ -1,0 +1,12 @@
+.venv/
+__pycache__/
+*.pyc
+.env
+data/
+uploads/
+*.db
+.DS_Store
+/test*.html
+/rest-test.html
+/cikti.html
+/landing.html

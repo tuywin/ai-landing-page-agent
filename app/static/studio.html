@@ -1,0 +1,820 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PlusClouds — AI Landing Page Agent Studio</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif; }
+    .scroll-thin::-webkit-scrollbar { width: 6px; height: 6px; }
+    .scroll-thin::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 99px; }
+    .tab-active { background: #0f172a; color: #ffffff; }
+    .tab-idle { background: #f1f5f9; color: #475569; }
+    .tab-idle:hover { background: #e2e8f0; color: #0f172a; }
+    .preview-frame-desktop { width: 100%; height: 100%; }
+    .preview-frame-mobile { width: 390px; height: 100%; border-radius: 22px; border: 8px solid #0f172a; box-shadow: 0 20px 50px rgba(15,23,42,.18); }
+  </style>
+</head>
+<body class="bg-slate-100 text-slate-900 h-screen flex flex-col overflow-hidden">
+
+  <!-- TOP BAR -->
+  <header class="bg-slate-950 text-white px-5 py-3 flex items-center justify-between border-b border-slate-800 shrink-0">
+    <div class="flex items-center gap-3">
+      <div class="w-8 h-8 rounded-lg bg-blue-600 flex items-center justify-center font-bold text-sm tracking-tight">AI</div>
+      <div>
+        <div class="font-bold text-sm leading-tight">PlusClouds — AI Landing Page Agent Studio</div>
+        <div class="text-[11px] text-slate-400">Multimodal Marka DNA &bull; Çoklu Paket/CTA &bull; Cache Sunumu &bull; GTM / GA4 / Meta / Eaglet</div>
+      </div>
+    </div>
+    <div class="flex items-center gap-2">
+      <select id="llmModelSelect" class="text-xs font-semibold px-2.5 py-1.5 rounded-lg bg-slate-900 text-sky-200 border border-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500">
+        <option value="plusclouds/glm-5.3-flash">PlusClouds: glm-5.3-flash (Vision)</option>
+        <option value="plusclouds/qwen3.6-27b">PlusClouds: qwen3.6-27b</option>
+        <option value="plusclouds/gemma-4-31b-it">PlusClouds: gemma-4-31b-it</option>
+        <option value="plusclouds/glm-4.7-flash">PlusClouds: glm-4.7-flash</option>
+        <option value="gemini-3.1-flash-lite">Gemini: 3.1-flash-lite</option>
+      </select>
+      <span id="healthBadge" class="text-[11px] px-2.5 py-1 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">Hazır</span>
+      <button onclick="fillPlusCloudsDemo()" class="text-xs font-semibold px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-500 transition">
+        PlusClouds Demo Doldur
+      </button>
+      <a href="/docs" target="_blank" class="text-xs font-medium px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 transition">
+        API Docs
+      </a>
+    </div>
+  </header>
+
+  <!-- MAIN SPLIT -->
+  <main class="flex-1 flex overflow-hidden">
+
+    <!-- LEFT: FORM (HARUN BEY'S 6 INPUTS — 100% COMPLETE) -->
+    <aside class="w-[450px] shrink-0 bg-white border-r border-slate-200 flex flex-col overflow-hidden">
+      <div class="flex-1 overflow-y-auto scroll-thin p-4 space-y-3.5">
+
+        <!-- 1. Satılacak Ürün -->
+        <section class="p-3.5 rounded-xl border border-slate-200 bg-slate-50/70 space-y-2">
+          <div class="flex items-center justify-between">
+            <h2 class="text-xs font-bold uppercase tracking-wider text-slate-700">1. Satılacak Ürün</h2>
+            <select id="language" class="text-xs border border-slate-300 rounded-md px-2 py-1 bg-white">
+              <option value="tr" selected>Türkçe (TR)</option>
+              <option value="en">English (EN)</option>
+            </select>
+          </div>
+          <input id="product_name" type="text" placeholder="Örn: Eaglet & LeadOcean — Startup TR Pilotu"
+            class="w-full text-sm px-3 py-2 rounded-lg border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500" />
+          <div class="grid grid-cols-2 gap-2">
+            <input id="slug" type="text" placeholder="Özel URL slug (opsiyonel)"
+              class="text-xs px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500" />
+            <input id="target_audience" type="text" placeholder="Hedef kitle (örn. B2B SaaS)"
+              class="text-xs px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500" />
+          </div>
+        </section>
+
+        <!-- 2. Ürün Detayı, Açıklaması -->
+        <section class="p-3.5 rounded-xl border border-slate-200 bg-slate-50/70 space-y-2">
+          <h2 class="text-xs font-bold uppercase tracking-wider text-slate-700">2. Ürün Detayı &amp; Açıklaması</h2>
+          <textarea id="product_description" rows="4"
+            placeholder="Ürünün ne çözdüğünü, ana özelliklerini, teklif/fiyat/pilot koşullarını yazın..."
+            class="w-full text-xs px-3 py-2 rounded-lg border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"></textarea>
+        </section>
+
+        <!-- 3. Varsa Ürün Resimleri (URL + Upload + Caption + Taşınabilir HTML) -->
+        <section class="p-3.5 rounded-xl border border-slate-200 bg-slate-50/70 space-y-2">
+          <div class="flex items-center justify-between">
+            <h2 class="text-xs font-bold uppercase tracking-wider text-slate-700">3. Ürün Resimleri</h2>
+            <label class="text-[11px] font-semibold text-blue-600 hover:text-blue-700 cursor-pointer">
+              + Dosya Yükle
+              <input id="imageUploadInput" type="file" accept="image/*" multiple class="hidden" onchange="handleImageUpload(event)" />
+            </label>
+          </div>
+          <div class="grid grid-cols-12 gap-1.5">
+            <input id="imageUrlInput" type="text" placeholder="Görsel URL"
+              class="col-span-6 text-xs px-2 py-1.5 rounded-lg border border-slate-300 bg-white" />
+            <input id="imageCaptionInput" type="text" placeholder="Açıklama (ops.)"
+              class="col-span-4 text-xs px-2 py-1.5 rounded-lg border border-slate-300 bg-white" />
+            <button type="button" onclick="addImageUrl()" class="col-span-2 text-xs font-semibold rounded-lg bg-slate-800 text-white hover:bg-slate-700">Ekle</button>
+          </div>
+          <div id="imagesList" class="space-y-1"></div>
+          <div class="text-[10px] text-slate-500">Not: Yüklenen görseller indirilen HTML dosyasına otomatik gömülür (başka bilgisayarda da kırılmaz).</div>
+        </section>
+
+        <!-- 4. Satın Alım / Üyelik Linkleri (Çoklu Dinamik Liste + WhatsApp + Form) -->
+        <section class="p-3.5 rounded-xl border border-slate-200 bg-slate-50/70 space-y-2">
+          <div class="flex items-center justify-between">
+            <h2 class="text-xs font-bold uppercase tracking-wider text-slate-700">4. Satın Alım &amp; Üyelik Linkleri</h2>
+            <button type="button" onclick="addCtaRow()" class="text-[11px] font-semibold text-blue-600 hover:text-blue-700">+ Link / Paket Ekle</button>
+          </div>
+          <div id="ctaLinksContainer" class="space-y-2"></div>
+          <div class="grid grid-cols-2 gap-2 items-center pt-1 border-t border-slate-200">
+            <input id="whatsapp_number" type="text" placeholder="WhatsApp (örn. 905551234567)"
+              class="text-xs px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500" />
+            <label class="flex items-center gap-1.5 text-xs text-slate-700 cursor-pointer">
+              <input id="include_lead_form" type="checkbox" checked class="rounded border-slate-300 text-blue-600" />
+              Gömülü Lead Formu Ekle
+            </label>
+          </div>
+        </section>
+
+        <!-- 5. Görsel Tat, Doku & Style Guide (URL + Ekran Görüntüsü/PDF + Renk Seçici) -->
+        <section class="p-3.5 rounded-xl border border-slate-200 bg-slate-50/70 space-y-2">
+          <div class="flex items-center justify-between">
+            <h2 class="text-xs font-bold uppercase tracking-wider text-slate-700">5. Görsel Doku &amp; Style Guide</h2>
+            <label class="text-[11px] font-semibold text-blue-600 hover:text-blue-700 cursor-pointer">
+              + Ekran Görüntüsü / PDF Yükle
+              <input id="styleAssetInput" type="file" accept=".png,.jpg,.jpeg,.webp,.pdf,.md,.txt,.css,.json" multiple class="hidden" onchange="handleStyleAssetUpload(event)" />
+            </label>
+          </div>
+          <div class="flex gap-1.5">
+            <input id="reference_url" type="text" placeholder="Referans site (örn. https://plusclouds.com)"
+              class="flex-1 text-xs px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500" />
+            <button type="button" onclick="previewBrandAnalysis()" class="text-xs font-semibold px-2.5 py-1.5 rounded-lg bg-slate-200 hover:bg-slate-300 text-slate-800">
+              Tara
+            </button>
+          </div>
+          <div id="brandQuickPreview" class="hidden text-[11px] bg-white border border-slate-200 rounded-lg p-2 space-y-1"></div>
+          <div id="styleAssetsList" class="flex flex-wrap gap-1.5"></div>
+          <div class="grid grid-cols-2 gap-2">
+            <div class="flex items-center gap-1.5 bg-white border border-slate-300 rounded-lg px-2 py-1">
+              <input id="brand_primary_picker" type="color" value="#2563eb" onchange="document.getElementById('brand_primary_color').value=this.value" class="w-5 h-5 border-0 bg-transparent cursor-pointer" />
+              <input id="brand_primary_color" type="text" placeholder="Ana renk (#hex, ops.)" class="flex-1 text-[11px] focus:outline-none" />
+            </div>
+            <div class="flex items-center gap-1.5 bg-white border border-slate-300 rounded-lg px-2 py-1">
+              <input id="brand_accent_picker" type="color" value="#10b981" onchange="document.getElementById('brand_accent_color').value=this.value" class="w-5 h-5 border-0 bg-transparent cursor-pointer" />
+              <input id="brand_accent_color" type="text" placeholder="Vurgu rengi (#hex, ops.)" class="flex-1 text-[11px] focus:outline-none" />
+            </div>
+          </div>
+          <textarea id="style_guide" rows="2"
+            placeholder="Ek style guide notları (koyu/açık tema, font, marka tonu)..."
+            class="w-full text-xs px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"></textarea>
+        </section>
+
+        <!-- 6. Takip Linkleri & Reklam Pikselleri -->
+        <section class="p-3.5 rounded-xl border border-slate-200 bg-slate-50/70 space-y-2">
+          <h2 class="text-xs font-bold uppercase tracking-wider text-slate-700">6. Takip Linkleri &amp; Pikseller</h2>
+          <div class="grid grid-cols-2 gap-2">
+            <input id="campaign_tag" type="text" value="startup_tr_pilot" placeholder="Kampanya Tag"
+              class="text-xs px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white" />
+            <input id="assigned_rep" type="text" placeholder="Müşteri Temsilcisi (ref)"
+              class="text-xs px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white" />
+          </div>
+          <div class="grid grid-cols-3 gap-1.5">
+            <input id="utm_source" type="text" value="ai_marketing" placeholder="utm_source"
+              class="text-[11px] px-2 py-1.5 rounded-lg border border-slate-300 bg-white" />
+            <input id="utm_medium" type="text" value="landing_page" placeholder="utm_medium"
+              class="text-[11px] px-2 py-1.5 rounded-lg border border-slate-300 bg-white" />
+            <input id="utm_campaign" type="text" value="startup_tr" placeholder="utm_campaign"
+              class="text-[11px] px-2 py-1.5 rounded-lg border border-slate-300 bg-white" />
+          </div>
+          <div class="grid grid-cols-3 gap-1.5">
+            <input id="gtm_id" type="text" placeholder="GTM-XXXXXXX"
+              class="text-[11px] px-2 py-1.5 rounded-lg border border-slate-300 bg-white font-mono" />
+            <input id="ga4_id" type="text" placeholder="G-XXXXXXXXXX"
+              class="text-[11px] px-2 py-1.5 rounded-lg border border-slate-300 bg-white font-mono" />
+            <input id="meta_pixel_id" type="text" placeholder="Meta Pixel ID"
+              class="text-[11px] px-2 py-1.5 rounded-lg border border-slate-300 bg-white font-mono" />
+          </div>
+          <input id="webhook_url" type="text" placeholder="Eaglet / n8n Webhook URL (opsiyonel)"
+            class="w-full text-xs px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white" />
+          <textarea id="tracking_links" rows="2" placeholder="Ek takip / beacon linkleri (her satıra bir URL, opsiyonel)"
+            class="w-full text-xs px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white"></textarea>
+          <label class="flex items-center gap-1.5 text-xs text-slate-600 cursor-pointer">
+            <input id="noindex" type="checkbox" checked class="rounded border-slate-300 text-blue-600" />
+            Geçici kampanya sayfası için <code class="bg-slate-200 px-1 rounded">noindex</code> ekle
+          </label>
+        </section>
+
+      </div>
+
+      <!-- GENERATE BUTTON BAR -->
+      <div class="p-3.5 border-t border-slate-200 bg-white">
+        <button id="generateBtn" onclick="generatePage()"
+          class="w-full py-2.5 px-4 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm shadow-sm transition flex items-center justify-center gap-2">
+          <span>Landing Page Üret (AI Agent)</span>
+        </button>
+        <div id="statusText" class="text-[11px] text-slate-500 text-center mt-1.5 min-h-[16px]"></div>
+      </div>
+    </aside>
+
+    <!-- RIGHT: LIVE PREVIEW & WORKBENCH -->
+    <section class="flex-1 flex flex-col overflow-hidden bg-slate-100">
+
+      <!-- TOOLBAR -->
+      <div class="bg-white border-b border-slate-200 px-4 py-2.5 flex items-center justify-between gap-3 shrink-0">
+        <div class="flex items-center gap-1.5">
+          <button onclick="switchTab('preview')" id="tab-preview" class="tab-active text-xs font-semibold px-3 py-1.5 rounded-lg transition">Canlı Önizleme</button>
+          <button onclick="switchTab('dna')" id="tab-dna" class="tab-idle text-xs font-semibold px-3 py-1.5 rounded-lg transition">Marka DNA &amp; Plan</button>
+          <button onclick="switchTab('stats')" id="tab-stats" class="tab-idle text-xs font-semibold px-3 py-1.5 rounded-lg transition">Ölçüm &amp; Huni</button>
+          <button onclick="switchTab('code')" id="tab-code" class="tab-idle text-xs font-semibold px-3 py-1.5 rounded-lg transition">HTML</button>
+          <button onclick="switchTab('pages')" id="tab-pages" class="tab-idle text-xs font-semibold px-3 py-1.5 rounded-lg transition">Kayıtlı Sayfalar</button>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <div id="viewportControls" class="flex items-center bg-slate-100 rounded-lg p-0.5 border border-slate-200">
+            <button onclick="setViewport('desktop')" id="vp-desktop" class="text-[11px] font-semibold px-2.5 py-1 rounded-md bg-white shadow-sm text-slate-900">Masaüstü</button>
+            <button onclick="setViewport('mobile')" id="vp-mobile" class="text-[11px] font-semibold px-2.5 py-1 rounded-md text-slate-500">Mobil</button>
+          </div>
+          <a id="openLiveBtn" href="#" target="_blank" class="hidden text-xs font-semibold px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white transition">
+            Canlı (/p/...)
+          </a>
+          <a id="downloadBtn" href="#" class="hidden text-xs font-semibold px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-900 text-white transition" title="Yüklenen görseller base64 olarak gömülü indirilir">
+            Taşınabilir HTML İndir
+          </a>
+        </div>
+      </div>
+
+      <!-- TAB PANELS -->
+      <div class="flex-1 overflow-hidden relative">
+
+        <!-- 1. PREVIEW TAB -->
+        <div id="panel-preview" class="h-full flex flex-col">
+          <div id="emptyState" class="flex-1 flex flex-col items-center justify-center text-center p-8 text-slate-500">
+            <div class="w-14 h-14 rounded-2xl bg-blue-50 border border-blue-200 flex items-center justify-center text-blue-600 font-bold text-xl mb-3">LP</div>
+            <h3 class="text-base font-bold text-slate-800 mb-1">Henüz bir landing page üretilmedi</h3>
+            <p class="text-xs max-w-md mb-4">Sol taraftaki 6 alanı doldurup <strong>Landing Page Üret</strong> butonuna basın ya da sağ üstten <strong>PlusClouds Demo Doldur</strong> ile anında test edin.</p>
+          </div>
+          <div id="previewContainer" class="hidden flex-1 flex items-center justify-center p-3 overflow-hidden bg-slate-200/70">
+            <iframe id="previewFrame" class="preview-frame-desktop bg-white rounded-xl border border-slate-300 shadow-sm"></iframe>
+          </div>
+
+          <!-- REVISE BAR -->
+          <div id="reviseBar" class="hidden bg-white border-t border-slate-200 px-4 py-2.5 flex items-center gap-2 shrink-0">
+            <div id="versionBadges" class="flex items-center gap-1 shrink-0"></div>
+            <input id="reviseInput" type="text"
+              placeholder="Revize talimatı: Örn. Başlığı daha vurucu yap, formu hero'nun altına al, koyu tema yap..."
+              class="flex-1 text-xs px-3 py-2 rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-blue-500"
+              onkeydown="if(event.key==='Enter') reviseCurrentPage()" />
+            <button id="reviseBtn" onclick="reviseCurrentPage()"
+              class="text-xs font-bold px-4 py-2 rounded-lg bg-slate-900 hover:bg-slate-800 text-white transition shrink-0">
+              AI ile Revize Et
+            </button>
+          </div>
+        </div>
+
+        <!-- 2. BRAND DNA & PLAN TAB -->
+        <div id="panel-dna" class="hidden h-full overflow-y-auto scroll-thin p-5 space-y-4">
+          <div id="dnaContent" class="text-xs text-slate-500">Henüz veri yok.</div>
+        </div>
+
+        <!-- 3. STATS & FUNNEL TAB -->
+        <div id="panel-stats" class="hidden h-full overflow-y-auto scroll-thin p-5 space-y-4">
+          <div class="flex items-center justify-between">
+            <h3 class="text-sm font-bold text-slate-800">Canlı Ölçümleme &amp; Lead Hunisi</h3>
+            <button onclick="loadStats()" class="text-xs font-semibold px-3 py-1.5 rounded-lg bg-slate-800 text-white hover:bg-slate-700">Yenile</button>
+          </div>
+          <div id="statsContent" class="text-xs text-slate-500">Bir sayfa ürettikten sonra ziyaret, tıklama ve form gönderimleri anlık burada görünür.</div>
+        </div>
+
+        <!-- 4. HTML CODE TAB -->
+        <div id="panel-code" class="hidden h-full flex flex-col p-4">
+          <div class="flex justify-between items-center mb-2">
+            <span class="text-xs font-semibold text-slate-600">Üretilen Tek Dosyalık HTML (Cache’e Hazır)</span>
+            <button onclick="copyHtmlCode()" class="text-xs font-semibold px-3 py-1 rounded-lg bg-slate-800 text-white">Kodu Kopyala</button>
+          </div>
+          <textarea id="htmlCodeArea" readonly class="flex-1 w-full font-mono text-[11px] p-3 rounded-xl border border-slate-300 bg-slate-950 text-emerald-300 resize-none"></textarea>
+        </div>
+
+        <!-- 5. SAVED PAGES TAB -->
+        <div id="panel-pages" class="hidden h-full overflow-y-auto scroll-thin p-5 space-y-3">
+          <div class="flex items-center justify-between">
+            <h3 class="text-sm font-bold text-slate-800">Üretilen &amp; Cache’lenen Landing Page’ler</h3>
+            <button onclick="loadPagesList()" class="text-xs font-semibold px-3 py-1.5 rounded-lg bg-slate-200 hover:bg-slate-300">Listeyi Yenile</button>
+          </div>
+          <div id="pagesListContent" class="space-y-2 text-xs text-slate-500">Yükleniyor...</div>
+        </div>
+
+      </div>
+    </section>
+  </main>
+
+  <script>
+    let currentPage = null;
+    let productImages = []; // [{url, caption}]
+    let styleAssets = [];   // [{url, filename, mime_type, kind}]
+    let ctaLinks = [
+      { label: 'Ücretsiz Pilotu Başlat', url: '', kind: 'signup', price_note: '' }
+    ];
+
+    async function checkHealth() {
+      try {
+        const res = await fetch('/api/health');
+        const data = await res.json();
+        const badge = document.getElementById('healthBadge');
+        const sel = document.getElementById('llmModelSelect');
+        if (data.plusclouds_configured) {
+          badge.textContent = `NeoCloud Hazır`;
+          sel.value = data.plusclouds_model || 'plusclouds/glm-5.3-flash';
+        } else if (data.gemini_configured) {
+          badge.textContent = `Gemini Hazır (NeoCloud key bekleniyor)`;
+          sel.value = data.gemini_model || 'gemini-3.1-flash-lite';
+        } else {
+          badge.textContent = 'API Key Eksik';
+        }
+      } catch (e) {}
+    }
+
+    // --- CTA LINKS (MULTI-PLAN / BUY / SIGNUP) ---
+    function renderCtaRows() {
+      const box = document.getElementById('ctaLinksContainer');
+      box.innerHTML = '';
+      ctaLinks.forEach((item, idx) => {
+        const row = document.createElement('div');
+        row.className = 'p-2 rounded-lg bg-white border border-slate-200 space-y-1.5';
+        row.innerHTML = `
+          <div class="flex items-center gap-1.5">
+            <select onchange="ctaLinks[${idx}].kind=this.value" class="text-[11px] border border-slate-300 rounded px-1.5 py-1 bg-slate-50">
+              <option value="buy" ${item.kind==='buy'?'selected':''}>Satın Al</option>
+              <option value="signup" ${item.kind==='signup'?'selected':''}>Üyelik</option>
+              <option value="demo" ${item.kind==='demo'?'selected':''}>Demo</option>
+              <option value="other" ${item.kind==='other'?'selected':''}>Diğer</option>
+            </select>
+            <input type="text" value="${(item.label||'').replace(/"/g,'&quot;')}" oninput="ctaLinks[${idx}].label=this.value"
+              placeholder="Buton / Paket adı" class="flex-1 text-xs px-2 py-1 rounded border border-slate-300" />
+            <input type="text" value="${(item.price_note||'').replace(/"/g,'&quot;')}" oninput="ctaLinks[${idx}].price_note=this.value"
+              placeholder="Fiyat/Not (ops.)" class="w-24 text-[11px] px-2 py-1 rounded border border-slate-300" />
+            ${ctaLinks.length > 1 ? `<button type="button" onclick="removeCtaRow(${idx})" class="text-rose-500 font-bold text-sm px-1">&times;</button>` : ''}
+          </div>
+          <input type="text" value="${(item.url||'').replace(/"/g,'&quot;')}" oninput="ctaLinks[${idx}].url=this.value"
+            placeholder="https://plusclouds.com/tr/register veya ödeme linki"
+            class="w-full text-xs px-2 py-1 rounded border border-slate-300 font-mono" />
+        `;
+        box.appendChild(row);
+      });
+    }
+
+    function addCtaRow(preset) {
+      ctaLinks.push(preset || { label: '', url: '', kind: 'buy', price_note: '' });
+      renderCtaRows();
+    }
+
+    function removeCtaRow(idx) {
+      ctaLinks.splice(idx, 1);
+      renderCtaRows();
+    }
+
+    // --- PRODUCT IMAGES ---
+    function renderImagesList() {
+      const container = document.getElementById('imagesList');
+      container.innerHTML = '';
+      productImages.forEach((img, idx) => {
+        const row = document.createElement('div');
+        row.className = 'flex items-center gap-2 bg-white border border-slate-200 rounded-lg px-2 py-1 text-[11px]';
+        row.innerHTML = `
+          <img src="${img.url}" class="w-7 h-7 rounded object-cover border border-slate-200 shrink-0" onerror="this.style.display='none'"/>
+          <div class="flex-1 min-w-0">
+            <div class="truncate font-medium text-slate-700">${img.url.split('/').pop()}</div>
+            <input type="text" value="${(img.caption||'').replace(/"/g,'&quot;')}" oninput="productImages[${idx}].caption=this.value"
+              placeholder="Görsel açıklaması (opsiyonel)" class="w-full text-[10px] text-slate-500 bg-transparent focus:outline-none" />
+          </div>
+          <button type="button" onclick="removeImage(${idx})" class="text-rose-500 font-bold px-1">&times;</button>
+        `;
+        container.appendChild(row);
+      });
+    }
+
+    function addImageUrl() {
+      const urlInp = document.getElementById('imageUrlInput');
+      const capInp = document.getElementById('imageCaptionInput');
+      const val = urlInp.value.trim();
+      if (!val) return;
+      productImages.push({ url: val, caption: capInp.value.trim() });
+      urlInp.value = '';
+      capInp.value = '';
+      renderImagesList();
+    }
+
+    function removeImage(idx) {
+      productImages.splice(idx, 1);
+      renderImagesList();
+    }
+
+    async function handleImageUpload(ev) {
+      const files = ev.target.files;
+      if (!files || !files.length) return;
+      for (const file of files) {
+        const fd = new FormData();
+        fd.append('file', file);
+        const res = await fetch('/api/upload-image', { method: 'POST', body: fd });
+        if (res.ok) {
+          const data = await res.json();
+          productImages.push({ url: data.url, caption: file.name.replace(/\.[^.]+$/, '') });
+          renderImagesList();
+        }
+      }
+      ev.target.value = '';
+    }
+
+    // --- STYLE ASSETS (SCREENSHOTS / PDF BRANDBOOK / MD STYLE GUIDE) ---
+    function renderStyleAssets() {
+      const box = document.getElementById('styleAssetsList');
+      box.innerHTML = '';
+      styleAssets.forEach((a, idx) => {
+        const chip = document.createElement('div');
+        chip.className = 'flex items-center gap-1.5 bg-indigo-50 border border-indigo-200 text-indigo-800 rounded-lg px-2 py-1 text-[11px]';
+        const icon = a.kind === 'visual_ref' ? '🖼️' : '📄';
+        chip.innerHTML = `
+          <span>${icon}</span>
+          <span class="truncate max-w-[150px] font-medium">${a.filename}</span>
+          <button type="button" onclick="removeStyleAsset(${idx})" class="text-rose-600 font-bold ml-0.5">&times;</button>
+        `;
+        box.appendChild(chip);
+      });
+    }
+
+    function removeStyleAsset(idx) {
+      styleAssets.splice(idx, 1);
+      renderStyleAssets();
+    }
+
+    async function handleStyleAssetUpload(ev) {
+      const files = ev.target.files;
+      if (!files || !files.length) return;
+      for (const file of files) {
+        const fd = new FormData();
+        fd.append('file', file);
+        const res = await fetch('/api/upload-style-asset', { method: 'POST', body: fd });
+        if (res.ok) {
+          const data = await res.json();
+          styleAssets.push({
+            url: data.url,
+            filename: data.filename,
+            mime_type: data.mime_type,
+            kind: data.kind
+          });
+          renderStyleAssets();
+        } else {
+          const err = await res.json();
+          alert(err.detail || 'Dosya yüklenemedi');
+        }
+      }
+      ev.target.value = '';
+    }
+
+    // --- DEMO PRESET ---
+    function fillPlusCloudsDemo() {
+      document.getElementById('product_name').value = 'Eaglet & LeadOcean — Startup TR Pilot Paketi';
+      document.getElementById('slug').value = 'eaglet-leadocean-startup-tr';
+      document.getElementById('target_audience').value = 'Global’e B2B satış yapan TR SaaS ve teknoloji startupları';
+      document.getElementById('product_description').value =
+        'LeadOcean milyarlarca şirket arasından ideal B2B müşterilerinizi (ICP) yapay zekâ ile otomatik bulur; Eaglet ise e-posta, WhatsApp ve otomasyon akışlarıyla satış hattınızı insansız yönetir. Startup TR pilot programıyla hedef pazarınızdan ilk 50 nitelikli B2B lead’inizi ve otomatik satış akışınızı 1 haftada birlikte canlıya alıyoruz.';
+      ctaLinks = [
+        { label: 'Ücretsiz 1 Haftalık Pilot', url: 'https://plusclouds.com/tr/register', kind: 'signup', price_note: '0 TL / 50 Lead' },
+        { label: 'Startup Büyüme Paketi', url: 'https://plusclouds.com/tr/pricing', kind: 'buy', price_note: '$149 / ay' },
+        { label: 'Canlı Demo Planla', url: 'https://plusclouds.com/tr/contact', kind: 'demo', price_note: '15 dk görüşme' }
+      ];
+      renderCtaRows();
+      document.getElementById('whatsapp_number').value = '905550000000';
+      document.getElementById('reference_url').value = 'https://plusclouds.com';
+      document.getElementById('style_guide').value = 'Modern kurumsal bulut ve yapay zekâ dili; temiz tipografi, net kontrast, abartısız güven veren B2B ton.';
+      document.getElementById('campaign_tag').value = 'startup_tr_pilot';
+      document.getElementById('assigned_rep').value = 'emir';
+      document.getElementById('utm_source').value = 'linkedin';
+      document.getElementById('utm_medium').value = 'ai_landing';
+      document.getElementById('utm_campaign').value = 'startup_tr_w1';
+      document.getElementById('gtm_id').value = '';
+      document.getElementById('ga4_id').value = '';
+      document.getElementById('meta_pixel_id').value = '';
+      document.getElementById('include_lead_form').checked = true;
+      document.getElementById('noindex').checked = true;
+      document.getElementById('statusText').textContent = 'PlusClouds çoklu paketli demo dolduruldu. "Landing Page Üret"e basabilirsiniz.';
+    }
+
+    async function previewBrandAnalysis() {
+      const refUrl = document.getElementById('reference_url').value.trim();
+      if (!refUrl) return;
+      const box = document.getElementById('brandQuickPreview');
+      box.classList.remove('hidden');
+      box.innerHTML = '<span class="text-slate-500">Site taranıyor...</span>';
+      try {
+        const res = await fetch('/api/analyze-brand', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            reference_url: refUrl,
+            style_guide: document.getElementById('style_guide').value.trim()
+          })
+        });
+        const dna = await res.json();
+        const swatches = (dna.primary_colors || []).concat(dna.accent_colors || []).map(c =>
+          `<span class="inline-flex items-center gap-1 mr-1.5"><span class="w-3 h-3 rounded-full inline-block border border-slate-300" style="background:${c}"></span>${c}</span>`
+        ).join('');
+        box.innerHTML = `
+          <div><strong>Başlık:</strong> ${dna.site_title || '-'}</div>
+          <div><strong>Renkler:</strong> ${swatches || 'Bulunamadı'}</div>
+          <div><strong>Fontlar:</strong> ${(dna.fonts || []).join(', ') || '-'} &bull; <strong>Ton:</strong> ${dna.background_tone}</div>
+          ${dna.logo_url ? `<div class="truncate"><strong>Logo:</strong> ${dna.logo_url}</div>` : ''}
+        `;
+      } catch (e) {
+        box.innerHTML = '<span class="text-rose-600">Site taraması başarısız oldu.</span>';
+      }
+    }
+
+    function collectPayload() {
+      const rawTrackingLinks = document.getElementById('tracking_links').value
+        .split('\n').map(s => s.trim()).filter(Boolean);
+      const validLinks = ctaLinks.filter(l => l.url && l.url.trim());
+      return {
+        product_name: document.getElementById('product_name').value.trim(),
+        product_description: document.getElementById('product_description').value.trim(),
+        target_audience: document.getElementById('target_audience').value.trim(),
+        product_images: productImages,
+        cta_links: validLinks,
+        primary_cta_url: validLinks[0] ? validLinks[0].url.trim() : '',
+        primary_cta_text: validLinks[0] ? (validLinks[0].label.trim() || 'Hemen Başla') : 'Hemen Başla',
+        whatsapp_number: document.getElementById('whatsapp_number').value.trim(),
+        include_lead_form: document.getElementById('include_lead_form').checked,
+        reference_url: document.getElementById('reference_url').value.trim(),
+        style_guide: document.getElementById('style_guide').value.trim(),
+        style_assets: styleAssets,
+        brand_primary_color: document.getElementById('brand_primary_color').value.trim(),
+        brand_accent_color: document.getElementById('brand_accent_color').value.trim(),
+        language: document.getElementById('language').value,
+        slug: document.getElementById('slug').value.trim(),
+        llm_model: document.getElementById('llmModelSelect').value,
+        llm_provider: document.getElementById('llmModelSelect').value.startsWith('plusclouds/') ? 'plusclouds' : 'gemini',
+        tracking: {
+          campaign_tag: document.getElementById('campaign_tag').value.trim(),
+          utm_source: document.getElementById('utm_source').value.trim(),
+          utm_medium: document.getElementById('utm_medium').value.trim(),
+          utm_campaign: document.getElementById('utm_campaign').value.trim(),
+          assigned_rep: document.getElementById('assigned_rep').value.trim(),
+          webhook_url: document.getElementById('webhook_url').value.trim(),
+          tracking_links: rawTrackingLinks,
+          gtm_id: document.getElementById('gtm_id').value.trim(),
+          ga4_id: document.getElementById('ga4_id').value.trim(),
+          meta_pixel_id: document.getElementById('meta_pixel_id').value.trim(),
+          noindex: document.getElementById('noindex').checked
+        }
+      };
+    }
+
+    async function generatePage() {
+      const payload = collectPayload();
+      if (!payload.product_name || !payload.product_description) {
+        alert('Lütfen Satılacak Ürün ve Ürün Açıklamasını doldurun.');
+        return;
+      }
+      if (!payload.cta_links.length && !payload.whatsapp_number && !payload.include_lead_form) {
+        alert('En az bir satın alım/üyelik linki, WhatsApp numarası veya gömülü form ekleyin.');
+        return;
+      }
+
+      const btn = document.getElementById('generateBtn');
+      const status = document.getElementById('statusText');
+      btn.disabled = true;
+      btn.classList.add('opacity-60');
+      status.textContent = '1/3 Marka & görsel referans analizi → 2/3 Plan → 3/3 HTML + Pikseller üretiliyor...';
+
+      try {
+        const res = await fetch('/api/generate', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || 'Üretim başarısız');
+        applyPageData(data);
+        status.textContent = `Tamamlandı! /p/${data.slug} (v${data.version}) cache’e alındı.`;
+        switchTab('preview');
+        loadPagesList();
+      } catch (err) {
+        status.textContent = 'Hata: ' + err.message;
+        alert('Üretim hatası: ' + err.message);
+      } finally {
+        btn.disabled = false;
+        btn.classList.remove('opacity-60');
+      }
+    }
+
+    async function reviseCurrentPage() {
+      if (!currentPage) return;
+      const input = document.getElementById('reviseInput');
+      const instruction = input.value.trim();
+      if (!instruction) return;
+
+      const btn = document.getElementById('reviseBtn');
+      const status = document.getElementById('statusText');
+      btn.disabled = true;
+      btn.textContent = 'Revize ediliyor...';
+      status.textContent = 'AI revizyonu uygulanıyor ve cache güncelleniyor...';
+
+      try {
+        const res = await fetch(`/api/pages/${currentPage.slug}/revise`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            instruction,
+            llm_model: document.getElementById('llmModelSelect').value,
+            llm_provider: document.getElementById('llmModelSelect').value.startsWith('plusclouds/') ? 'plusclouds' : 'gemini'
+          })
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || 'Revizyon başarısız');
+        input.value = '';
+        applyPageData(data);
+        status.textContent = `v${data.version} yayınlandı ve cache güncellendi!`;
+        loadPagesList();
+      } catch (err) {
+        status.textContent = 'Revizyon hatası: ' + err.message;
+        alert('Revizyon hatası: ' + err.message);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'AI ile Revize Et';
+      }
+    }
+
+    async function activateVersion(slug, ver) {
+      const res = await fetch(`/api/pages/${slug}/activate/${ver}`, { method: 'POST' });
+      if (res.ok) {
+        const data = await res.json();
+        applyPageData(data);
+        document.getElementById('statusText').textContent = `v${ver} aktif edildi ve cache güncellendi.`;
+      }
+    }
+
+    function applyPageData(data) {
+      currentPage = data;
+      document.getElementById('emptyState').classList.add('hidden');
+      document.getElementById('previewContainer').classList.remove('hidden');
+      document.getElementById('reviseBar').classList.remove('hidden');
+
+      const openBtn = document.getElementById('openLiveBtn');
+      openBtn.href = data.live_url;
+      openBtn.textContent = `Canlı (/p/${data.slug})`;
+      openBtn.classList.remove('hidden');
+
+      const dlBtn = document.getElementById('downloadBtn');
+      dlBtn.href = data.portable_download_url || `/api/pages/${data.slug}/download?version=${data.version}&portable=true`;
+      dlBtn.classList.remove('hidden');
+
+      const frame = document.getElementById('previewFrame');
+      frame.srcdoc = data.html;
+      document.getElementById('htmlCodeArea').value = data.html;
+
+      const vBox = document.getElementById('versionBadges');
+      vBox.innerHTML = (data.versions || []).slice(0, 5).map(v => {
+        const active = v.version === data.version;
+        return `<button onclick="activateVersion('${data.slug}', ${v.version})" title="${v.note}"
+          class="text-[11px] font-bold px-2 py-1 rounded-md border ${active ? 'bg-blue-600 text-white border-blue-600' : 'bg-slate-100 text-slate-600 border-slate-200 hover:bg-slate-200'}">
+          v${v.version}
+        </button>`;
+      }).join('');
+
+      const dna = data.brand_dna || {};
+      const swatches = (dna.primary_colors || []).concat(dna.accent_colors || []).map(c =>
+        `<span class="inline-flex items-center gap-1.5 px-2 py-1 rounded-md bg-white border border-slate-200 text-xs font-mono">
+          <span class="w-3.5 h-3.5 rounded-full border border-slate-300" style="background:${c}"></span>${c}
+        </span>`
+      ).join('');
+      document.getElementById('dnaContent').innerHTML = `
+        <div class="grid grid-cols-2 gap-4">
+          <div class="bg-white p-4 rounded-xl border border-slate-200 space-y-2">
+            <h4 class="font-bold text-sm text-slate-900">Çıkarılan Marka DNA’sı</h4>
+            <div><strong>Referans Site:</strong> ${dna.source_url || '-'}</div>
+            <div><strong>Site Başlığı:</strong> ${dna.site_title || '-'}</div>
+            <div><strong>Zemin Tonu:</strong> ${dna.background_tone || '-'}</div>
+            <div><strong>Fontlar:</strong> ${(dna.fonts || []).join(', ') || '-'}</div>
+            <div><strong>Kullanılan Görsel/Style Dosyaları:</strong> ${(dna.style_assets_used || []).join(', ') || 'Yok'}</div>
+            <div><strong>Logo:</strong> ${dna.logo_url ? `<a href="${dna.logo_url}" target="_blank" class="text-blue-600 underline break-all">${dna.logo_url}</a>` : '-'}</div>
+            <div class="flex flex-wrap gap-1.5 pt-1">${swatches || '<span class="text-slate-400">Renk tespit edilmedi</span>'}</div>
+            ${(dna.warnings || []).length ? `<div class="text-amber-700 bg-amber-50 p-2 rounded-lg border border-amber-200">${dna.warnings.join('<br/>')}</div>` : ''}
+          </div>
+          <div class="bg-white p-4 rounded-xl border border-slate-200 space-y-2">
+            <h4 class="font-bold text-sm text-slate-900">AI Dönüşüm Planı</h4>
+            <pre class="text-[11px] bg-slate-950 text-sky-200 p-3 rounded-lg overflow-x-auto">${JSON.stringify(data.plan_summary, null, 2)}</pre>
+          </div>
+        </div>
+      `;
+
+      loadStats();
+    }
+
+    async function loadStats() {
+      if (!currentPage) return;
+      const res = await fetch(`/api/pages/${currentPage.slug}/stats`);
+      if (!res.ok) return;
+      const st = await res.json();
+      const leadsHtml = (st.leads || []).length ? st.leads.map(l => `
+        <tr class="border-t border-slate-100">
+          <td class="py-2 px-2 font-semibold">${l.lead_name || '-'}</td>
+          <td class="py-2 px-2">${l.lead_email || '-'}</td>
+          <td class="py-2 px-2">${l.lead_company || '-'}</td>
+          <td class="py-2 px-2">${l.lead_phone || '-'}</td>
+          <td class="py-2 px-2"><span class="px-1.5 py-0.5 rounded bg-blue-50 text-blue-700 font-mono text-[10px]">${l.campaign_tag || '-'}</span></td>
+          <td class="py-2 px-2 text-slate-500">${l.utm_source || '-'} / ${l.ref || '-'}</td>
+          <td class="py-2 px-2 text-slate-400">${l.created_at}</td>
+        </tr>
+      `).join('') : `<tr><td colspan="7" class="py-4 text-center text-slate-400">Henüz form gönderimi yok. Canlı sayfadan bir test formu doldurup anında görebilirsiniz.</td></tr>`;
+
+      document.getElementById('statsContent').innerHTML = `
+        <div class="grid grid-cols-4 gap-3">
+          <div class="bg-white p-4 rounded-xl border border-slate-200">
+            <div class="text-[11px] uppercase text-slate-500 font-bold">Ziyaret (Pageview)</div>
+            <div class="text-2xl font-extrabold text-slate-900 mt-1">${st.pageviews}</div>
+          </div>
+          <div class="bg-white p-4 rounded-xl border border-slate-200">
+            <div class="text-[11px] uppercase text-slate-500 font-bold">CTA Tıklama</div>
+            <div class="text-2xl font-extrabold text-blue-600 mt-1">${st.cta_clicks}</div>
+          </div>
+          <div class="bg-white p-4 rounded-xl border border-slate-200">
+            <div class="text-[11px] uppercase text-slate-500 font-bold">WhatsApp Tıklama</div>
+            <div class="text-2xl font-extrabold text-emerald-600 mt-1">${st.whatsapp_clicks}</div>
+          </div>
+          <div class="bg-white p-4 rounded-xl border border-slate-200">
+            <div class="text-[11px] uppercase text-slate-500 font-bold">Form Lead</div>
+            <div class="text-2xl font-extrabold text-violet-600 mt-1">${st.form_submits}</div>
+          </div>
+        </div>
+        <div class="bg-white rounded-xl border border-slate-200 overflow-hidden mt-3">
+          <div class="px-4 py-2.5 border-b border-slate-200 font-bold text-slate-800">Gelen Lead’ler (Eaglet / Webhook Hazır)</div>
+          <table class="w-full text-left text-xs">
+            <thead class="bg-slate-50 text-slate-500">
+              <tr>
+                <th class="py-2 px-2">Ad Soyad</th>
+                <th class="py-2 px-2">E-posta</th>
+                <th class="py-2 px-2">Şirket</th>
+                <th class="py-2 px-2">Telefon</th>
+                <th class="py-2 px-2">Tag</th>
+                <th class="py-2 px-2">Kaynak / Temsilci</th>
+                <th class="py-2 px-2">Tarih</th>
+              </tr>
+            </thead>
+            <tbody>${leadsHtml}</tbody>
+          </table>
+        </div>
+      `;
+    }
+
+    async function loadPagesList() {
+      const res = await fetch('/api/pages');
+      if (!res.ok) return;
+      const data = await res.json();
+      const box = document.getElementById('pagesListContent');
+      if (!data.pages || !data.pages.length) {
+        box.innerHTML = '<div class="text-slate-400">Henüz kayıtlı sayfa yok.</div>';
+        return;
+      }
+      box.innerHTML = data.pages.map(p => `
+        <div class="bg-white p-3.5 rounded-xl border border-slate-200 flex items-center justify-between gap-3">
+          <div>
+            <div class="font-bold text-sm text-slate-900">${p.product_name} <span class="text-xs font-mono text-blue-600">v${p.current_version}</span></div>
+            <div class="text-[11px] text-slate-500 mt-0.5">
+              /p/${p.slug} &bull; Tag: <span class="font-mono">${p.campaign_tag || '-'}</span> &bull; Temsilci: ${p.assigned_rep || '-'}
+              &bull; Ziyaret: <strong>${p.pageviews}</strong> &bull; Tıklama: <strong>${p.clicks}</strong> &bull; Lead: <strong>${p.leads}</strong>
+            </div>
+          </div>
+          <div class="flex items-center gap-1.5 shrink-0">
+            <button onclick="openSavedPage('${p.slug}')" class="text-xs font-semibold px-3 py-1.5 rounded-lg bg-slate-900 text-white hover:bg-slate-800">Studio’da Aç</button>
+            <a href="/p/${p.slug}" target="_blank" class="text-xs font-semibold px-3 py-1.5 rounded-lg bg-emerald-600 text-white hover:bg-emerald-700">Canlı</a>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    async function openSavedPage(slug) {
+      const res = await fetch(`/api/pages/${slug}`);
+      if (res.ok) {
+        const data = await res.json();
+        applyPageData(data);
+        switchTab('preview');
+      }
+    }
+
+    function switchTab(name) {
+      ['preview', 'dna', 'stats', 'code', 'pages'].forEach(t => {
+        document.getElementById(`panel-${t}`).classList.toggle('hidden', t !== name);
+        const btn = document.getElementById(`tab-${t}`);
+        btn.className = (t === name ? 'tab-active' : 'tab-idle') + ' text-xs font-semibold px-3 py-1.5 rounded-lg transition';
+      });
+      document.getElementById('viewportControls').classList.toggle('hidden', name !== 'preview');
+      if (name === 'stats') loadStats();
+      if (name === 'pages') loadPagesList();
+    }
+
+    function setViewport(mode) {
+      const frame = document.getElementById('previewFrame');
+      const dBtn = document.getElementById('vp-desktop');
+      const mBtn = document.getElementById('vp-mobile');
+      if (mode === 'mobile') {
+        frame.className = 'preview-frame-mobile bg-white';
+        mBtn.className = 'text-[11px] font-semibold px-2.5 py-1 rounded-md bg-white shadow-sm text-slate-900';
+        dBtn.className = 'text-[11px] font-semibold px-2.5 py-1 rounded-md text-slate-500';
+      } else {
+        frame.className = 'preview-frame-desktop bg-white rounded-xl border border-slate-300 shadow-sm';
+        dBtn.className = 'text-[11px] font-semibold px-2.5 py-1 rounded-md bg-white shadow-sm text-slate-900';
+        mBtn.className = 'text-[11px] font-semibold px-2.5 py-1 rounded-md text-slate-500';
+      }
+    }
+
+    function copyHtmlCode() {
+      const area = document.getElementById('htmlCodeArea');
+      navigator.clipboard.writeText(area.value);
+      document.getElementById('statusText').textContent = 'HTML kodu panoya kopyalandı.';
+    }
+
+    renderCtaRows();
+    checkHealth();
+    loadPagesList();
+  </script>
+</body>
+</html>

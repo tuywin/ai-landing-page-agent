@@ -1,0 +1,46 @@
+{
+  "product_name": "Eaglet & LeadOcean — Startup TR Pilot Paketi",
+  "slug": "eaglet-leadocean-startup-tr",
+  "target_audience": "Global'e B2B satış yapan TR SaaS ve teknoloji startupları",
+  "product_description": "LeadOcean milyarlarca şirket arasından ideal B2B müşterilerinizi (ICP) yapay zekâ ile otomatik bulur; Eaglet ise e-posta, WhatsApp ve otomasyon akışlarıyla satış hattınızı insansız yönetir. Startup TR pilot programıyla hedef pazarınızdan ilk 50 nitelikli B2B lead'inizi ve otomatik satış akışınızı 1 haftada birlikte canlıya alıyoruz.",
+  "product_images": [],
+  "cta_links": [
+    {
+      "label": "Ücretsiz 1 Haftalık Pilot",
+      "url": "https://plusclouds.com/tr/register",
+      "kind": "signup",
+      "price_note": "0 TL / 50 Lead"
+    },
+    {
+      "label": "Startup Büyüme Paketi",
+      "url": "https://plusclouds.com/tr/pricing",
+      "kind": "buy",
+      "price_note": "$149 / ay"
+    },
+    {
+      "label": "Canlı Demo Planla",
+      "url": "https://plusclouds.com/tr/contact",
+      "kind": "demo",
+      "price_note": "15 dk görüşme"
+    }
+  ],
+  "whatsapp_number": "905550000000",
+  "include_lead_form": true,
+  "reference_url": "https://plusclouds.com",
+  "style_guide": "Modern kurumsal bulut ve yapay zekâ dili; temiz tipografi, net kontrast, güven veren B2B ton.",
+  "language": "tr",
+  "llm_provider": "plusclouds",
+  "llm_model": "plusclouds/glm-5.3-flash",
+  "tracking": {
+    "campaign_tag": "startup_tr_pilot",
+    "utm_source": "linkedin",
+    "utm_medium": "ai_landing",
+    "utm_campaign": "startup_tr_w1",
+    "assigned_rep": "emir",
+    "webhook_url": "",
+    "gtm_id": "",
+    "ga4_id": "",
+    "meta_pixel_id": "",
+    "noindex": true
+  }
+}

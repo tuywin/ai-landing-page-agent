@@ -1,5 +1,5 @@
 from typing import Any, Literal
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 
 class ProductImageItem(BaseModel):
@@ -190,6 +190,7 @@ class MarketplaceProduct(BaseModel):
     uuid: str | None = None
     name: str = Field(..., min_length=2, description="Product name (marketplace_products.name)")
     sales_pitch: str | None = None
+    sales_pitch_short: str | None = None
     description: str | None = None
     content: str | None = None
     highlights: list[str] | None = None
@@ -201,17 +202,29 @@ class MarketplaceProduct(BaseModel):
     product_type: str | None = Field(default="onetime", description="Enum (e.g., 'onetime', 'subscription')")
     slug: str | None = None
     version: str | None = None
+    lifecycle: str | None = None
     is_service: bool | None = False
     is_in_maintenance: bool | None = False
     is_public: bool | None = False
     is_invisible: bool | None = False
     is_active: bool | None = True
     is_approved: bool | None = False
-    common_category_id: int | None = None
-    iam_account_id: int | None = None
-    iam_user_id: int | None = None
-    marketplace_market_id: int | None = None
-    marketplace_provider_id: int | None = None
+    has_free_trial: bool | None = False
+    product_catalog_count: int | None = None
+    starting_from: float | int | str | None = None
+    currency_code: str | None = None
+    partner_meeting_link: str | None = None
+    cover_image_url: str | None = None
+    marketplace: str | dict[str, Any] | None = None
+    category: str | dict[str, Any] | None = None
+    maintainer: str | dict[str, Any] | None = None
+    about_maintainer: str | None = None
+    responsible: str | dict[str, Any] | None = None
+    common_category_id: int | str | None = None
+    iam_account_id: int | str | None = None
+    iam_user_id: int | str | None = None
+    marketplace_market_id: int | str | None = None
+    marketplace_provider_id: int | str | None = None
     tags: list[str] | None = None
     metadata: dict[str, Any] | None = None
     payment_gateway_mappings: Any = None
@@ -227,8 +240,9 @@ class MarketplaceProduct(BaseModel):
 
 class MarketplaceGenerateRequest(BaseModel):
     """
-    Accepts a raw PlusClouds public.marketplace_products object alongside optional
-    related objects (plans, media, market/provider names) and campaign overrides.
+    Accepts a PlusClouds Marketplace API response verbatim ({"data": {...}}),
+    a wrapped {"product": {...}} envelope, or a bare product object ({...}),
+    alongside optional related objects and campaign overrides.
     """
 
     model_config = ConfigDict(extra="ignore")
@@ -254,3 +268,18 @@ class MarketplaceGenerateRequest(BaseModel):
     llm_provider: Literal["plusclouds", "gemini", "auto"] = Field(default="auto")
     llm_model: str = Field(default="")
     tracking: TrackingConfig | None = Field(default=None, description="Optional tracking overrides (defaults generated from slug/uuid)")
+
+    @model_validator(mode="before")
+    @classmethod
+    def _unwrap_envelope(cls, value: Any) -> Any:
+        if not isinstance(value, dict):
+            return value
+        if "product" in value:
+            return value
+        if isinstance(value.get("data"), dict):
+            out = {k: v for k, v in value.items() if k != "data"}
+            out["product"] = value["data"]
+            return out
+        if "name" in value:
+            return {"product": value}
+        return value

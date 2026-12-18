@@ -114,13 +114,13 @@ Leave `AGENT_API_KEY` empty to disable authentication during local development.
 
 ### 1b. Generate from PlusClouds Marketplace Object — `POST /api/v1/landing-pages/from-marketplace`
 
-Accepts a serialized PlusClouds `public.marketplace_products` row directly (extra DB/ORM columns are ignored) along with optional related objects (`plans`, `media`, `thumbnail_url`, `market_name`, `category_name`, `provider_name`) and campaign overrides.
+Accepts a PlusClouds Marketplace API response verbatim (`{"data": {...}}`), a wrapped `{"product": {...}}` envelope, or a bare product object (`{...}`). Extra DB/ORM columns are ignored, and optional related objects (`plans`, `media`, `thumbnail_url`, `market_name`, `category_name`, `provider_name`) and campaign overrides can be passed alongside `data` / `product`.
 
 **Behavior Notes:**
+* Automatically maps live API fields including UUID `id` and foreign keys, `cover_image_url`, `starting_from` + `currency_code`, `marketplace`, `maintainer`, `about_maintainer`, `partner_meeting_link`, and `sales_pitch_short`.
 * Automatically ignores the database default `subscription_type: "hourly"` when `product_type` is `"onetime"`.
-* Auto-extracts `reference_url` from `product.metadata` (`reference_url` / `source_url`) or `Source: https://...` inside `content` if not explicitly passed.
+* Auto-extracts `reference_url` from `metadata` (`reference_url` / `source_url`) or `Source: https://...` inside `content` if not explicitly passed.
 * Supports the same `?format=json|html&portable=true|false` query parameters as `POST /api/v1/landing-pages`.
-* `plans`, `media`, and `thumbnail_url` may be passed either at the top level of the payload or nested directly inside `product`.
 
 **Request Body (JSON):**
 ```json

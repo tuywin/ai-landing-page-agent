@@ -220,6 +220,63 @@ class LandingPageAgentTests(unittest.TestCase):
         soup = BeautifulSoup(html, "lxml")
         self.assertEqual(_pick_logo(soup, "https://rackgpu.com"), "https://rackgpu.com/brand/rackgpu-logo.png")
 
+    def test_marketplace_adapter_verbatim_api_data_envelope(self) -> None:
+        raw_api_response = {
+            "data": {
+                "id": "5c2714a5-f361-49b5-b1f1-fc44fb7dde2c",
+                "name": "Rack-GPU Pro 128GB 4U AI Workstation",
+                "description": "Top-tier on-prem LLM inference system.",
+                "content": "GPU: 4 x AMD Radeon AI PRO R9700. Source: https://rackgpu.com. Price excludes 20% VAT.",
+                "highlights": None,
+                "subscription_type": "hourly",
+                "slug": "rack-gpu-pro-128gb-4u-ai-workstation-8cf1d7",
+                "version": None,
+                "sales_pitch": None,
+                "is_service": False,
+                "is_in_maintenance": False,
+                "is_public": True,
+                "is_invisible": False,
+                "is_active": True,
+                "is_approved": False,
+                "category": None,
+                "common_category_id": None,
+                "marketplace": "PlusClouds OEM Datacenter Marketplace",
+                "marketplace_market_id": "09bffdd7-9a14-41d5-90a1-ccfa6bbdd7f0",
+                "maintainer": "PlusClouds Türkiye",
+                "about_maintainer": "PlusClouds provides cutting-edge cloud solutions.",
+                "responsible": "Harun Barış Bulut",
+                "product_catalog_count": 1,
+                "has_free_trial": False,
+                "starting_from": "21750.00000000",
+                "currency_code": "USD",
+                "partner_meeting_link": "https://cal.plusclouds.com/demo",
+                "refund_policy": None,
+                "after_sales_introduction": None,
+                "support_content": None,
+                "eula": None,
+                "tags": ["rackgpu", "gpu", "ai", "4u", "oem"],
+                "iam_account_id": "37435c62-0c25-47f9-8835-9416a123a1c8",
+                "iam_user_id": "7d6fba3b-6886-4af3-aa23-d9d179381c20",
+                "product_type": "onetime",
+                "cover_image_url": "https://rackgpu.com/images/home/top-pro-128gb.webp",
+                "lifecycle": "published",
+                "sales_pitch_short": None,
+            }
+        }
+        parsed = MarketplaceGenerateRequest.model_validate(raw_api_response)
+        req = map_marketplace_to_request(parsed)
+        self.assertEqual(req.product_name, "Rack-GPU Pro 128GB 4U AI Workstation")
+        self.assertEqual(req.reference_url, "https://rackgpu.com")
+        self.assertEqual(req.product_images[0].url, "https://rackgpu.com/images/home/top-pro-128gb.webp")
+        self.assertEqual(
+            req.cta_links[0].url,
+            "https://cloud.plusclouds.com/marketplace/products/5c2714a5-f361-49b5-b1f1-fc44fb7dde2c",
+        )
+        self.assertEqual(req.cta_links[0].price_note, "Starting from 21,750 USD (one-time)")
+        self.assertEqual(req.cta_links[1].url, "https://cal.plusclouds.com/demo")
+        self.assertIn("PlusClouds OEM Datacenter Marketplace", req.product_description)
+        self.assertIn("PlusClouds provides cutting-edge cloud solutions.", req.product_description)
+
 
 if __name__ == "__main__":
     unittest.main()

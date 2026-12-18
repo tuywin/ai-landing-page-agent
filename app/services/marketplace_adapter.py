@@ -28,6 +28,24 @@ def _clean_text(val: str | None) -> str:
     return (val or "").strip()
 
 
+def _label_of(val: Any) -> str:
+    if isinstance(val, str):
+        return val.strip()
+    if isinstance(val, dict):
+        for key in ("name", "title", "label"):
+            if isinstance(val.get(key), str) and val[key].strip():
+                return val[key].strip()
+    return ""
+
+
+def _product_id_str(product: MarketplaceProduct) -> str:
+    if _clean_text(product.uuid):
+        return _clean_text(product.uuid)
+    if product.id is not None and str(product.id).strip():
+        return str(product.id).strip()
+    return ""
+
+
 def _format_price(price: float | int | str | None, currency: str) -> str:
     if price is None or price == "":
         return ""
@@ -94,7 +112,14 @@ def _collect_images(payload: MarketplaceGenerateRequest) -> list[ProductImageIte
     meta = p.metadata or {}
     raw_entries: list[Any] = []
 
-    for thumb in (payload.thumbnail_url, p.thumbnail_url, meta.get("thumbnail_url"), meta.get("image_url")):
+    for thumb in (
+        payload.thumbnail_url,
+        p.cover_image_url,
+        p.thumbnail_url,
+        meta.get("cover_image_url"),
+        meta.get("thumbnail_url"),
+        meta.get("image_url"),
+    ):
         if isinstance(thumb, str) and thumb.strip():
             raw_entries.append(MarketplaceMediaItem(url=thumb.strip(), caption=p.name, is_primary=True))
 
@@ -125,12 +150,27 @@ def _collect_images(payload: MarketplaceGenerateRequest) -> list[ProductImageIte
     return items
 
 
+def _starting_price_note(product: MarketplaceProduct, is_tr: bool) -> str:
+    price_str = _format_price(product.starting_from, product.currency_code or "USD")
+    if not price_str:
+        return ""
+    product_type = (product.product_type or "onetime").strip().lower()
+    if product_type == "onetime":
+        suffix = "tek seferlik" if is_tr else "one-time"
+        prefix = "Başlangıç" if is_tr else "Starting from"
+        return f"{prefix} {price_str} ({suffix})"
+    period = (product.subscription_type or "").strip().lower()
+    prefix = "Başlangıç" if is_tr else "Starting from"
+    return f"{prefix} {price_str} / {period}" if period else f"{prefix} {price_str}"
+
+
 def _collect_cta_links(payload: MarketplaceGenerateRequest) -> list[CtaLinkItem]:
     p = payload.product
+    pid = _product_id_str(p)
     fallback_url = (
         _clean_text(payload.checkout_url)
         or _clean_text(payload.public_url)
-        or (f"{DEFAULT_CONSOLE_BASE}/{p.uuid.strip()}" if _clean_text(p.uuid) else "")
+        or (f"{DEFAULT_CONSOLE_BASE}/{pid}" if pid else "")
     )
     is_tr = payload.language == "tr"
     plans = payload.plans or p.plans or []
@@ -160,6 +200,17 @@ def _collect_cta_links(payload: MarketplaceGenerateRequest) -> list[CtaLinkItem]
                 label="PlusClouds Marketplace'te İncele" if is_tr else "Order on PlusClouds Marketplace",
                 url=fallback_url,
                 kind="signup" if p.is_service else "buy",
+                price_note=_starting_price_note(p, is_tr),
+            )
+        )
+
+    meeting_url = _clean_text(p.partner_meeting_link)
+    if meeting_url:
+        links.append(
+            CtaLinkItem(
+                label="Partner Görüşmesi Planla" if is_tr else "Book a Partner Meeting",
+                url=meeting_url,
+                kind="demo",
             )
         )
 
@@ -180,13 +231,16 @@ def _build_description(payload: MarketplaceGenerateRequest) -> str:
     p = payload.product
     sections: list[str] = []
 
-    market_name = _clean_text(payload.market_name) or _clean_text(p.market_name)
-    category_name = _clean_text(payload.category_name) or _clean_text(p.category_name)
+    market_name = _clean_text(payload.market_name) or _clean_text(p.market_name) or _label_of(p.marketplace)
+    category_name = _clean_text(payload.category_name) or _clean_text(p.category_name) or _label_of(p.category)
     provider_name = _clean_text(payload.provider_name) or _clean_text(p.provider_name)
+    maintainer_name = _label_of(p.maintainer)
 
     meta_bits: list[str] = []
     if market_name:
         meta_bits.append(f"Market: {market_name}")
+    if maintainer_name:
+        meta_bits.append(f"Maintainer: {maintainer_name}")
     if provider_name:
         meta_bits.append(f"Provider: {provider_name}")
     if category_name:
@@ -196,6 +250,10 @@ def _build_description(payload: MarketplaceGenerateRequest) -> str:
     if p.product_type:
         ptype = p.product_type.strip().lower()
         meta_bits.append("Purchase Type: One-time" if ptype == "onetime" else f"Purchase Type: {ptype}")
+    if p.starting_from is not None and str(p.starting_from).strip():
+        meta_bits.append(_starting_price_note(p, is_tr=False))
+    if p.has_free_trial:
+        meta_bits.append("Free Trial Available")
     if p.tags:
         clean_tags = [t.strip() for t in p.tags if t and t.strip()]
         if clean_tags:
@@ -203,6 +261,8 @@ def _build_description(payload: MarketplaceGenerateRequest) -> str:
     if meta_bits:
         sections.append(" | ".join(meta_bits))
 
+    if _clean_text(p.sales_pitch_short):
+        sections.append(f"Short Pitch: {_clean_text(p.sales_pitch_short)}")
     if _clean_text(p.sales_pitch):
         sections.append(f"Pitch: {_clean_text(p.sales_pitch)}")
     if _clean_text(p.description):
@@ -238,6 +298,10 @@ def _build_description(payload: MarketplaceGenerateRequest) -> str:
     if policy_lines:
         sections.append("Policies & Support:\n" + "\n".join(policy_lines))
 
+    if _clean_text(p.about_maintainer):
+        label = f"About {maintainer_name}" if maintainer_name else "About Maintainer"
+        sections.append(f"{label}:\n{_clean_text(p.about_maintainer)}")
+
     if p.is_in_maintenance:
         sections.append("Note: This product is currently flagged as in maintenance.")
 
@@ -251,7 +315,7 @@ def map_marketplace_to_request(payload: MarketplaceGenerateRequest) -> GenerateL
     """Converts a PlusClouds Marketplace product payload into GenerateLandingPageRequest."""
     p = payload.product
     slug = _clean_text(p.slug)
-    short_id = re.sub(r"[^a-zA-Z0-9]+", "_", (slug or _clean_text(p.uuid) or p.name).lower()).strip("_")[:48]
+    short_id = re.sub(r"[^a-zA-Z0-9]+", "_", (slug or _product_id_str(p) or p.name).lower()).strip("_")[:48]
     default_tag = f"mp_{short_id or 'product'}"
 
     if payload.tracking is not None:

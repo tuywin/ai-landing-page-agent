@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "PlusClouds AI Landing Page Agent",
-    "description": "Parametrik CLI + HTTP REST API | CNAME + AI HTML üretim + Cache sunum + GTM/GA4/Meta/Eaglet ölçümleme",
+    "description": "Parametric CLI and HTTP REST API for AI landing page generation, cached serving, and GTM/GA4/Meta/Eaglet tracking.",
     "version": "1.3.0"
   },
   "paths": {
@@ -615,11 +615,11 @@
                 "html"
               ],
               "type": "string",
-              "description": "'html' verilirse doğrudan ham HTML döndürür",
+              "description": "Return raw HTML directly when set to 'html'",
               "default": "json",
               "title": "Format"
             },
-            "description": "'html' verilirse doğrudan ham HTML döndürür"
+            "description": "Return raw HTML directly when set to 'html'"
           },
           {
             "name": "portable",
@@ -627,11 +627,11 @@
             "required": false,
             "schema": {
               "type": "boolean",
-              "description": "format=html iken yüklenen görselleri base64 gömer",
+              "description": "Embed uploaded images as inline base64 when format=html",
               "default": false,
               "title": "Portable"
             },
-            "description": "format=html iken yüklenen görselleri base64 gömer"
+            "description": "Embed uploaded images as inline base64 when format=html"
           },
           {
             "name": "authorization",
@@ -771,11 +771,11 @@
                 "html"
               ],
               "type": "string",
-              "description": "'html' verilirse doğrudan ham HTML döndürür",
+              "description": "Return raw HTML directly when set to 'html'",
               "default": "json",
               "title": "Format"
             },
-            "description": "'html' verilirse doğrudan ham HTML döndürür"
+            "description": "Return raw HTML directly when set to 'html'"
           },
           {
             "name": "portable",
@@ -783,11 +783,11 @@
             "required": false,
             "schema": {
               "type": "boolean",
-              "description": "format=html iken yüklenen görselleri base64 gömer",
+              "description": "Embed uploaded images as inline base64 when format=html",
               "default": false,
               "title": "Portable"
             },
-            "description": "format=html iken yüklenen görselleri base64 gömer"
+            "description": "Embed uploaded images as inline base64 when format=html"
           },
           {
             "name": "authorization",
@@ -1825,7 +1825,7 @@
     "/p/{slug}": {
       "get": {
         "summary": "Serve Cached Page",
-        "description": "Üretilen landing page'i RAM cache'ten milisaniyede servis eder (CNAME + Cache simülasyonu).",
+        "description": "Serves a generated landing page from the in-memory cache (CNAME + cache preview).",
         "operationId": "serve_cached_page_p__slug__get",
         "parameters": [
           {
@@ -2241,13 +2241,13 @@
             "type": "string",
             "minLength": 1,
             "title": "Label",
-            "description": "Buton veya paket adı (örn. Pro Paket Satın Al)"
+            "description": "Button or plan label (e.g., Start Growth Plan)"
           },
           "url": {
             "type": "string",
             "minLength": 3,
             "title": "Url",
-            "description": "Satın alım veya üyelik linki"
+            "description": "Purchase or signup destination URL"
           },
           "kind": {
             "type": "string",
@@ -2258,13 +2258,13 @@
               "other"
             ],
             "title": "Kind",
-            "description": "Link tipi",
+            "description": "Link intent type",
             "default": "buy"
           },
           "price_note": {
             "type": "string",
             "title": "Price Note",
-            "description": "Varsa fiyat veya kısa paket notu (örn. $49/ay)",
+            "description": "Optional price or plan badge (e.g., $49/mo)",
             "default": ""
           }
         },
@@ -2281,18 +2281,18 @@
             "type": "string",
             "minLength": 2,
             "title": "Product Name",
-            "description": "Satılacak ürün / hizmet adı"
+            "description": "Product or service name"
           },
           "product_description": {
             "type": "string",
             "minLength": 10,
             "title": "Product Description",
-            "description": "Ürün detayı, faydaları, teklif/fiyat/pilot açıklaması"
+            "description": "Product details, benefits, offer, or pilot terms"
           },
           "target_audience": {
             "type": "string",
             "title": "Target Audience",
-            "description": "Hedef kitle (opsiyonel)",
+            "description": "Optional target audience",
             "default": ""
           },
           "product_images": {
@@ -2308,30 +2308,30 @@
             },
             "type": "array",
             "title": "Product Images",
-            "description": "Ürün görselleri"
+            "description": "Product images"
           },
           "primary_cta_url": {
             "type": "string",
             "title": "Primary Cta Url",
-            "description": "Ana satın alım veya üyelik linki",
+            "description": "Primary purchase or signup URL",
             "default": ""
           },
           "primary_cta_text": {
             "type": "string",
             "title": "Primary Cta Text",
-            "description": "Ana buton metni",
-            "default": "Hemen Başla"
+            "description": "Primary CTA button label",
+            "default": "Get Started"
           },
           "secondary_cta_url": {
             "type": "string",
             "title": "Secondary Cta Url",
-            "description": "İkincil link (opsiyonel)",
+            "description": "Optional secondary URL",
             "default": ""
           },
           "secondary_cta_text": {
             "type": "string",
             "title": "Secondary Cta Text",
-            "description": "İkincil buton metni",
+            "description": "Optional secondary button label",
             "default": ""
           },
           "cta_links": {
@@ -2340,30 +2340,30 @@
             },
             "type": "array",
             "title": "Cta Links",
-            "description": "Çoklu satın alım / üyelik / paket linkleri"
+            "description": "Multiple purchase, signup, or plan links"
           },
           "whatsapp_number": {
             "type": "string",
             "title": "Whatsapp Number",
-            "description": "Varsa kampanya kodlu WhatsApp numarası (örn. 905551234567)",
+            "description": "Optional WhatsApp number for campaign-tagged chat (e.g., 905551234567)",
             "default": ""
           },
           "include_lead_form": {
             "type": "boolean",
             "title": "Include Lead Form",
-            "description": "Sayfa içine gömülü hızlı iletişim/pilot formu ekle",
+            "description": "Embed a lead capture form in the page",
             "default": true
           },
           "reference_url": {
             "type": "string",
             "title": "Reference Url",
-            "description": "Görsel dilin besleneceği referans web sitesi URL'i",
+            "description": "Reference website URL for automatic brand DNA extraction",
             "default": ""
           },
           "style_guide": {
             "type": "string",
             "title": "Style Guide",
-            "description": "Varsa renk, font, ton veya tasarım kılavuzu notları",
+            "description": "Optional style guide notes (colors, fonts, tone)",
             "default": ""
           },
           "style_assets": {
@@ -2372,18 +2372,18 @@
             },
             "type": "array",
             "title": "Style Assets",
-            "description": "Yüklenen ekran görüntüsü referansları veya PDF/MD style guide dosyaları"
+            "description": "Uploaded visual reference screenshots or PDF/MD style guides"
           },
           "brand_primary_color": {
             "type": "string",
             "title": "Brand Primary Color",
-            "description": "Opsiyonel sabit ana marka rengi (#hex)",
+            "description": "Optional fixed primary brand color (#hex)",
             "default": ""
           },
           "brand_accent_color": {
             "type": "string",
             "title": "Brand Accent Color",
-            "description": "Opsiyonel sabit vurgu rengi (#hex)",
+            "description": "Optional fixed accent brand color (#hex)",
             "default": ""
           },
           "language": {
@@ -2393,13 +2393,13 @@
               "en"
             ],
             "title": "Language",
-            "description": "Sayfa dili",
+            "description": "Generated landing page copy language",
             "default": "tr"
           },
           "slug": {
             "type": "string",
             "title": "Slug",
-            "description": "Özel URL slug (boşsa ürün adından otomatik üretilir)",
+            "description": "Custom URL slug (auto-generated from product_name if omitted)",
             "default": ""
           },
           "llm_provider": {
@@ -2410,13 +2410,13 @@
               "auto"
             ],
             "title": "Llm Provider",
-            "description": "LLM sağlayıcısı",
+            "description": "LLM provider",
             "default": "auto"
           },
           "llm_model": {
             "type": "string",
             "title": "Llm Model",
-            "description": "Özel model adı (örn. plusclouds/glm5.3, plusclouds/glm5.3-flash, gemini-3.1-flash-lite)",
+            "description": "Explicit model ID (e.g., plusclouds/glm-5.3-flash, gemini-3.1-flash-lite)",
             "default": ""
           },
           "tracking": {
@@ -2552,12 +2552,12 @@
             "type": "string",
             "minLength": 1,
             "title": "Url",
-            "description": "Görsel URL'i veya /uploads/... yolu"
+            "description": "Image URL or /uploads/... path"
           },
           "caption": {
             "type": "string",
             "title": "Caption",
-            "description": "Görselin neyi gösterdiği (opsiyonel)",
+            "description": "Optional caption describing the image",
             "default": ""
           }
         },
@@ -2573,7 +2573,7 @@
             "type": "string",
             "minLength": 3,
             "title": "Instruction",
-            "description": "Sayfada yapılacak değişiklik talimatı"
+            "description": "Natural-language revision instruction"
           },
           "llm_provider": {
             "type": "string",
@@ -2603,18 +2603,18 @@
             "type": "string",
             "minLength": 1,
             "title": "Url",
-            "description": "/uploads/... dosya yolu"
+            "description": "Uploaded /uploads/... file path"
           },
           "filename": {
             "type": "string",
             "title": "Filename",
-            "description": "Orijinal dosya adı",
+            "description": "Original filename",
             "default": ""
           },
           "mime_type": {
             "type": "string",
             "title": "Mime Type",
-            "description": "MIME türü (image/png, application/pdf, text/markdown vb.)",
+            "description": "MIME type (image/png, application/pdf, text/markdown, etc.)",
             "default": ""
           },
           "kind": {
@@ -2638,37 +2638,37 @@
           "campaign_tag": {
             "type": "string",
             "title": "Campaign Tag",
-            "description": "Ana kampanya etiketi",
+            "description": "Primary campaign attribution tag",
             "default": "startup_tr_pilot"
           },
           "utm_source": {
             "type": "string",
             "title": "Utm Source",
-            "description": "UTM source",
+            "description": "Default UTM source",
             "default": "ai_marketing"
           },
           "utm_medium": {
             "type": "string",
             "title": "Utm Medium",
-            "description": "UTM medium",
+            "description": "Default UTM medium",
             "default": "landing_page"
           },
           "utm_campaign": {
             "type": "string",
             "title": "Utm Campaign",
-            "description": "UTM campaign",
+            "description": "Default UTM campaign",
             "default": "startup_tr"
           },
           "assigned_rep": {
             "type": "string",
             "title": "Assigned Rep",
-            "description": "Eaglet / satış temsilcisi adı veya ID",
+            "description": "Assigned sales representative name or ID (ref)",
             "default": ""
           },
           "webhook_url": {
             "type": "string",
             "title": "Webhook Url",
-            "description": "Lead / form / tıklama verisinin gönderileceği harici webhook (Eaglet / n8n / ActivePieces)",
+            "description": "External webhook URL for leads and clicks (Eaglet / n8n / ActivePieces)",
             "default": ""
           },
           "tracking_links": {
@@ -2677,18 +2677,18 @@
             },
             "type": "array",
             "title": "Tracking Links",
-            "description": "Harici takip / pixel / beacon linkleri"
+            "description": "Additional tracking pixel / beacon URLs"
           },
           "gtm_id": {
             "type": "string",
             "title": "Gtm Id",
-            "description": "Google Tag Manager ID (örn. GTM-XXXXXXX)",
+            "description": "Google Tag Manager container ID (e.g., GTM-XXXXXXX)",
             "default": ""
           },
           "ga4_id": {
             "type": "string",
             "title": "Ga4 Id",
-            "description": "Google Analytics 4 ID (örn. G-XXXXXXXXXX)",
+            "description": "Google Analytics 4 measurement ID (e.g., G-XXXXXXXXXX)",
             "default": ""
           },
           "meta_pixel_id": {
@@ -2700,7 +2700,7 @@
           "noindex": {
             "type": "boolean",
             "title": "Noindex",
-            "description": "Kampanya sayfasına noindex ekle",
+            "description": "Add robots noindex, nofollow meta tag to temporary campaign pages",
             "default": true
           }
         },

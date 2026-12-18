@@ -1,73 +1,74 @@
-# API Dokümantasyonu — AI Landing Page Agent (Component 1)
+# API Documentation — AI Landing Page Agent (Component 1)
 
-**Base URL (Lokal):** `http://127.0.0.1:8000`
-**İnteraktif Swagger UI:** `/docs`
+**Default Local Base URL:** `http://127.0.0.1:8000`
+**Interactive Swagger UI:** `/docs`
 **ReDoc:** `/redoc`
-**OpenAPI 3.1 Şeması (Postman / Insomnia / n8n import):** [`docs/openapi.json`](./openapi.json) veya `/openapi.json`
+**OpenAPI 3.1 Spec (Postman / Insomnia / n8n):** [`docs/openapi.json`](./openapi.json) or `/openapi.json`
 
 ---
 
-## Kimlik Doğrulama (Authentication)
-`.env` dosyasında `AGENT_API_KEY` tanımlıysa tüm `/api/*` uçları (hariç: `health`, `track`) yetkilendirme başlığı ister:
+## Authentication
+
+When `AGENT_API_KEY` is configured in `.env`, all `/api/*` endpoints (except `health` and `track`) require:
 
 ```http
 Authorization: Bearer <AGENT_API_KEY>
 ```
-Alternatif başlık:
+Alternative header:
 ```http
 X-API-Key: <AGENT_API_KEY>
 ```
-`AGENT_API_KEY` boş bırakılırsa lokal geliştirme için doğrulama kapalı çalışır.
+Leave `AGENT_API_KEY` empty to disable authentication during local development.
 
 ---
 
-## Uç Nokta Özeti
+## Endpoint Summary
 
-| Metot | Uç | Auth | Açıklama |
+| Method | Endpoint | Auth | Description |
 |---|---|---|---|
-| `GET` | `/api/v1/health` | Hayır | Servis durumu, aktif LLM sağlayıcı ve model bilgileri |
-| `GET` | `/api/v1/models` | Evet | PlusClouds Neo Cloud & AI ve Gemini kullanılabilir modeller + fiyatlar |
-| `POST` | `/api/v1/analyze-brand` | Evet | Referans web sitesinden logo, renk paleti, font ve ton çıkarır |
-| `POST` | `/api/v1/uploads/image` | Evet | Ürün görseli yükler (`png, jpg, jpeg, webp, gif, svg`, max 8 MB) |
-| `POST` | `/api/v1/uploads/style-asset` | Evet | Ekran görüntüsü (`png, jpg, webp`) veya style guide (`pdf, md, txt, css, json`, max 10 MB) yükler |
-| `POST` | `/api/v1/landing-pages` | Evet | Parametrik landing page üretir (`?format=json\|html&portable=true\|false`) |
-| `GET` | `/api/v1/landing-pages` | Evet | Tüm kayıtlı sayfaları ve ziyaret/tıklama/lead sayılarını listeler |
-| `GET` | `/api/v1/landing-pages/{slug}` | Evet | Sayfa detayı ve HTML’i (`?version=N&format=json\|html&portable=true`) |
-| `POST` | `/api/v1/landing-pages/{slug}/revise` | Evet | Mevcut sayfayı prompt ile revize edip yeni versiyon yayınlar |
-| `POST` | `/api/v1/landing-pages/{slug}/activate/{version}` | Evet | Eski versiyonu aktif eder ve cache’i günceller |
-| `GET` | `/api/v1/landing-pages/{slug}/download` | Evet | HTML dosyasını indirir (`?portable=true` yerel görselleri base64 gömer) |
-| `DELETE` | `/api/v1/landing-pages/{slug}` | Evet | Sayfayı, versiyonlarını ve cache kaydını siler |
-| `POST` | `/api/v1/track` | Hayır | Pageview, CTA/WhatsApp tıklama ve form gönderimi kaydeder + webhook iletir |
-| `GET` | `/api/v1/landing-pages/{slug}/stats` | Evet | Ziyaret, tıklama, WhatsApp ve form lead hunisi |
-| `GET` | `/p/{slug}` | Hayır | Cache’ten canlı HTML sunumu (`X-Cache: HIT\|MISS`) |
+| `GET` | `/api/v1/health` | No | Service health, default LLM provider, and configured model |
+| `GET` | `/api/v1/models` | Yes | Live available models and pricing from PlusClouds Neo Cloud & AI and Gemini |
+| `POST` | `/api/v1/analyze-brand` | Yes | Extract logo, color palette, fonts, and tone from a reference URL |
+| `POST` | `/api/v1/uploads/image` | Yes | Upload a product image (`png, jpg, jpeg, webp, gif, svg`, max 8 MB) |
+| `POST` | `/api/v1/uploads/style-asset` | Yes | Upload a reference screenshot (`png, jpg, webp`) or style guide (`pdf, md, txt, css, json`, max 10 MB) |
+| `POST` | `/api/v1/landing-pages` | Yes | Generate a parametric landing page (`?format=json\|html&portable=true\|false`) |
+| `GET` | `/api/v1/landing-pages` | Yes | List all stored pages with pageview, click, and lead counts |
+| `GET` | `/api/v1/landing-pages/{slug}` | Yes | Fetch page metadata and HTML (`?version=N&format=json\|html&portable=true`) |
+| `POST` | `/api/v1/landing-pages/{slug}/revise` | Yes | Revise an existing page via natural-language instruction and save a new version |
+| `POST` | `/api/v1/landing-pages/{slug}/activate/{version}` | Yes | Roll back to / activate a specific version and refresh the cache |
+| `GET` | `/api/v1/landing-pages/{slug}/download` | Yes | Download HTML (`?portable=true` embeds local uploads as inline base64) |
+| `DELETE` | `/api/v1/landing-pages/{slug}` | Yes | Delete a page, all its versions, events, and cache entry |
+| `POST` | `/api/v1/track` | No | Record pageview, CTA/WhatsApp click, or form submission and forward to webhook |
+| `GET` | `/api/v1/landing-pages/{slug}/stats` | Yes | Retrieve funnel counts and captured lead records |
+| `GET` | `/p/{slug}` | No | Serve cached HTML directly (`X-Cache: HIT\|MISS`) |
 
 ---
 
-## Detaylı Uç Örnekleri
+## Endpoint Examples
 
-### 1. Yeni Landing Page Üret — `POST /api/v1/landing-pages`
+### 1. Generate a Landing Page — `POST /api/v1/landing-pages`
 
-**Query Parametreleri:**
-* `format`: `json` *(varsayılan)* veya `html` *(doğrudan `text/html` döner; `X-Slug` ve `X-Version` başlıkları eklenir)*
-* `portable`: `true` veya `false` *(varsayılan `false`; `format=html` iken yerel görselleri base64 gömer)*
+**Query Parameters:**
+* `format`: `json` *(default)* or `html` *(returns raw `text/html` with `X-Slug` and `X-Version` headers)*
+* `portable`: `true` or `false` *(default `false`; when `format=html`, embeds local images as inline base64)*
 
-**İstek Gövdesi (JSON):**
+**Request Body (JSON):**
 ```json
 {
-  "product_name": "Eaglet & LeadOcean — Startup TR Pilot Paketi",
-  "product_description": "LeadOcean ideal B2B müşterilerinizi yapay zekâ ile bulur; Eaglet satış akışınızı insansız yönetir. 1 haftada ilk 50 nitelikli B2B lead ile canlıya geçin.",
-  "target_audience": "Global'e B2B satış yapan TR SaaS startupları",
+  "product_name": "Eaglet & LeadOcean — Startup TR Pilot",
+  "product_description": "LeadOcean finds your ideal B2B customers with AI; Eaglet automates email, WhatsApp, and CRM workflows. Launch with your first 50 qualified leads in one week.",
+  "target_audience": "B2B SaaS and tech startups expanding globally",
   "product_images": [
-    { "url": "https://example.com/dashboard.png", "caption": "Canlı Satış Hattı" }
+    { "url": "https://example.com/dashboard.png", "caption": "Live Sales Pipeline" }
   ],
   "cta_links": [
-    { "label": "Ücretsiz 1 Haftalık Pilot", "url": "https://plusclouds.com/tr/register", "kind": "signup", "price_note": "0 TL / 50 Lead" },
-    { "label": "Startup Büyüme Paketi", "url": "https://plusclouds.com/tr/pricing", "kind": "buy", "price_note": "$149 / ay" }
+    { "label": "Start Free 1-Week Pilot", "url": "https://plusclouds.com/tr/register", "kind": "signup", "price_note": "$0 / 50 Leads" },
+    { "label": "Startup Growth Plan", "url": "https://plusclouds.com/tr/pricing", "kind": "buy", "price_note": "$149 / mo" }
   ],
   "whatsapp_number": "905550000000",
   "include_lead_form": true,
   "reference_url": "https://plusclouds.com",
-  "style_guide": "Modern kurumsal bulut ve yapay zekâ dili; net kontrast.",
+  "style_guide": "Clean modern cloud/AI aesthetic with high contrast and crisp typography.",
   "style_assets": [],
   "brand_primary_color": "#312e81",
   "brand_accent_color": "#10b981",
@@ -91,12 +92,12 @@ X-API-Key: <AGENT_API_KEY>
 }
 ```
 
-**Başarılı Yanıt (`200 OK` — `format=json`):**
+**Success Response (`200 OK` — `format=json`):**
 ```json
 {
   "slug": "eaglet-leadocean-startup-tr",
   "version": 1,
-  "product_name": "Eaglet & LeadOcean — Startup TR Pilot Paketi",
+  "product_name": "Eaglet & LeadOcean — Startup TR Pilot",
   "live_url": "http://127.0.0.1:8000/p/eaglet-leadocean-startup-tr",
   "portable_download_url": "http://127.0.0.1:8000/api/pages/eaglet-leadocean-startup-tr/download?version=1&portable=true",
   "campaign_tag": "startup_tr_pilot",
@@ -104,53 +105,38 @@ X-API-Key: <AGENT_API_KEY>
   "brand_dna": { "site_title": "PlusClouds", "logo_url": "...", "primary_colors": ["#312e81"] },
   "plan_summary": { "headline": "...", "_model": "plusclouds/glm-5.3-flash", "_total_cost_usd": 0.000626 },
   "html": "<!DOCTYPE html>...",
-  "versions": [{ "version": 1, "created_at": "2026-12-18 14:00:00 UTC", "note": "AI üretim (plusclouds/glm-5.3-flash)" }],
+  "versions": [{ "version": 1, "created_at": "2026-12-18 14:00:00 UTC", "note": "AI generate (plusclouds/glm-5.3-flash)" }],
   "created_at": "2026-12-18 14:00:00 UTC",
   "updated_at": "2026-12-18 14:00:00 UTC"
 }
 ```
 
-**Örnek `curl` (Doğrudan HTML alma):**
-```bash
-curl -X POST "http://127.0.0.1:8000/api/v1/landing-pages?format=html&portable=true" \
-  -H "Content-Type: application/json" \
-  -d @examples/startup-tr.json \
-  -o landing.html
-```
-
----
-
-### 2. Mevcut Sayfayı Revize Et — `POST /api/v1/landing-pages/{slug}/revise`
-
+### 2. Revise an Existing Page — `POST /api/v1/landing-pages/{slug}/revise`
 ```bash
 curl -X POST "http://127.0.0.1:8000/api/v1/landing-pages/eaglet-leadocean-startup-tr/revise" \
   -H "Content-Type: application/json" \
   -d '{
-    "instruction": "Hero başlığını daha kısa yap, formu hero hemen altına taşı.",
+    "instruction": "Make the hero headline punchier and move the lead form right below the hero.",
     "llm_model": "plusclouds/glm-5.3-flash"
   }'
 ```
-Mevcut `data-cta`, `<form data-lp-form="true">` ve tracking/piksel script’leri otomatik korunur; yeni versiyon (`v2`, `v3`...) kaydedilir ve cache güncellenir.
+Existing `data-cta` attributes, `<form data-lp-form="true">`, tracking scripts, and ad pixels are automatically preserved and re-injected.
 
----
-
-### 3. Dosya / Görsel Yükleme — `POST /api/v1/uploads/style-asset`
+### 3. Upload a Visual Reference or Style Guide — `POST /api/v1/uploads/style-asset`
 ```bash
 curl -X POST "http://127.0.0.1:8000/api/v1/uploads/style-asset" \
   -F "file=@brandbook.pdf"
 ```
-Dönen JSON nesnesi doğrudan `/api/v1/landing-pages` içindeki `style_assets` dizisine verilir.
+Pass the returned object directly inside the `style_assets` array of `POST /api/v1/landing-pages`.
 
----
-
-### 4. Harici Webhook Formatı (Eaglet / n8n / ActivePieces)
-Sayfada `form_submit`, `cta_click` veya `whatsapp_click` gerçekleştiğinde ve `tracking.webhook_url` tanımlıysa aşağıdaki payload otomatik `POST` edilir:
+### 4. Outbound Webhook Payload (Eaglet / n8n / ActivePieces)
+Whenever `form_submit`, `cta_click`, or `whatsapp_click` occurs on a page with `tracking.webhook_url` set, the service POSTs:
 
 ```json
 {
   "source": "plusclouds_ai_landing_page_agent",
   "assigned_rep": "emir",
-  "product_name": "Eaglet & LeadOcean — Startup TR Pilot Paketi",
+  "product_name": "Eaglet & LeadOcean — Startup TR Pilot",
   "event": {
     "id": 12,
     "slug": "eaglet-leadocean-startup-tr",
@@ -160,11 +146,11 @@ Sayfada `form_submit`, `cta_click` veya `whatsapp_click` gerçekleştiğinde ve 
     "utm_medium": "ai_landing",
     "utm_campaign": "startup_tr_w1",
     "ref": "emir",
-    "lead_name": "Ali Yılmaz",
-    "lead_email": "ali@ornek.com",
-    "lead_phone": "05551234567",
-    "lead_company": "Örnek SaaS",
-    "lead_note": "Pilot görüşmesi talep ediyorum",
+    "lead_name": "Jane Doe",
+    "lead_email": "jane@example.com",
+    "lead_phone": "+905551234567",
+    "lead_company": "Acme SaaS",
+    "lead_note": "Interested in the 1-week pilot",
     "created_at": "2026-12-18 14:15:00 UTC"
   }
 }
@@ -172,10 +158,10 @@ Sayfada `form_submit`, `cta_click` veya `whatsapp_click` gerçekleştiğinde ve 
 
 ---
 
-## Hata Kodları
-| Kod | Anlamı |
+## Error Codes
+| Status | Meaning |
 |---|---|
-| `400` | Eksik/geçersiz parametre (örn. CTA, WhatsApp ve formun üçü de boş veya desteklenmeyen dosya uzantısı) |
-| `401` | Geçersiz veya eksik `AGENT_API_KEY` |
-| `404` | İstenen `slug` veya `version` bulunamadı |
-| `500` | LLM sağlayıcı veya üretim hatası (detay `detail` alanında döner) |
+| `400` | Invalid or missing parameter (e.g., no CTA, WhatsApp, or form enabled; unsupported file extension) |
+| `401` | Missing or invalid `AGENT_API_KEY` |
+| `404` | Requested `slug` or `version` not found |
+| `500` | Upstream LLM provider or generation error (details returned in `detail`) |

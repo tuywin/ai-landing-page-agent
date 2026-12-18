@@ -26,7 +26,7 @@ async def run_generate(
     api_base_url: str = "",
 ) -> dict[str, Any]:
     if not req.normalized_cta_links() and not req.whatsapp_number.strip() and not req.include_lead_form:
-        raise ValueError("En az bir satın alım/üyelik linki, WhatsApp numarası veya gömülü form seçilmelidir.")
+        raise ValueError("At least one purchase/signup link, WhatsApp number, or embedded lead form must be provided.")
 
     slug = slugify(req.slug) if req.slug.strip() else slugify(req.product_name)
     base_url = (api_base_url or settings.base_url).rstrip("/")
@@ -67,7 +67,7 @@ async def run_generate(
         brand_dna=brand_dna,
         plan_summary=plan,
         html=final_html,
-        note=f"AI üretim ({used_model} • {total_sec}s)",
+        note=f"AI generation ({used_model} • {total_sec}s)",
     )
     return saved
 
@@ -81,7 +81,7 @@ async def run_revise(
 ) -> dict[str, Any]:
     existing = store.get_page(slug)
     if not existing:
-        raise FileNotFoundError(f"Sayfa bulunamadı: {slug}")
+        raise FileNotFoundError(f"Page not found: {slug}")
 
     base_url = (api_base_url or settings.base_url).rstrip("/")
     req: GenerateLandingPageRequest = existing["request"]
@@ -104,7 +104,7 @@ async def run_revise(
         brand_dna=existing["brand_dna"],
         plan_summary=existing["plan_summary"],
         html=final_html,
-        note=f"Revize: {instruction[:70]} ({used_model} • {rev_seconds}s)",
+        note=f"Revised: {instruction[:70]} ({used_model} • {rev_seconds}s)",
     )
     return saved
 

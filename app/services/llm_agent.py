@@ -41,7 +41,7 @@ TEXT_EXTS = {".txt", ".md", ".css", ".json"}
 
 def _get_gemini_client() -> genai.Client:
     if not settings.gemini_api_key:
-        raise RuntimeError("GEMINI_API_KEY tanımlı değil.")
+        raise RuntimeError("GEMINI_API_KEY is not configured.")
     return genai.Client(
         vertexai=settings.gemini_use_vertexai,
         api_key=settings.gemini_api_key,
@@ -70,7 +70,7 @@ def _resolve_provider_and_model(req_provider: str = "auto", req_model: str = "")
         return "gemini", model or settings.gemini_model
     if settings.plusclouds_api_key:
         return "plusclouds", model or settings.plusclouds_model
-    raise RuntimeError("Aktif bir LLM API anahtarı bulunamadı (.env içinde PLUSCLOUDS_API_KEY veya GEMINI_API_KEY tanımlayın).")
+    raise RuntimeError("No active LLM API key found (set PLUSCLOUDS_API_KEY or GEMINI_API_KEY in .env).")
 
 
 def _load_style_assets(
@@ -124,7 +124,7 @@ async def _call_plusclouds(
     temperature: float = 0.6,
 ) -> tuple[str, str, dict[str, Any]]:
     if not settings.plusclouds_api_key:
-        raise RuntimeError("PLUSCLOUDS_API_KEY tanımlı değil.")
+        raise RuntimeError("PLUSCLOUDS_API_KEY is not configured.")
     base_url = settings.plusclouds_base_url.rstrip("/")
     endpoint = f"{base_url}/chat/completions"
 
@@ -218,7 +218,7 @@ async def _call_plusclouds(
                             content = "".join(chunks_text).strip()
                             if content:
                                 return content, m, usage
-                            last_err = f"{m}: boş yanıt döndü"
+                            last_err = f"{m}: empty response returned"
                             break
                     except (httpx.ConnectError, httpx.ConnectTimeout, httpx.RemoteProtocolError, httpx.ReadError) as exc:
                         last_err = f"{m}: {type(exc).__name__}: {str(exc)[:120]}"
@@ -236,7 +236,7 @@ async def _call_plusclouds(
                     errors.append(last_err)
                 break
 
-    raise RuntimeError("PlusClouds AI NeoCloud çağrısı başarısız oldu: " + " | ".join(errors[:3]))
+    raise RuntimeError("PlusClouds AI NeoCloud call failed: " + " | ".join(errors[:3]))
 
 
 def _call_gemini_sync(
@@ -278,7 +278,7 @@ def _call_gemini_sync(
                     continue
                 break
 
-    raise RuntimeError("Gemini API çağrısı başarısız oldu: " + " | ".join(errors[:3]))
+    raise RuntimeError("Gemini API call failed: " + " | ".join(errors[:3]))
 
 
 async def _call_llm(
@@ -336,29 +336,29 @@ def _safe_json_parse(raw: str) -> dict[str, Any]:
 def _format_cta_links_for_prompt(req: GenerateLandingPageRequest) -> str:
     links = req.normalized_cta_links()
     if not links:
-        return "CTA linki verilmedi."
+        return "No CTA links provided."
     lines = []
     for idx, link in enumerate(links):
         dec = decorate_url_with_tracking(link.url, req)
         role = "primary" if idx == 0 else f"plan_{idx+1}"
-        price = f" | Fiyat/Not: {link.price_note}" if link.price_note else ""
-        lines.append(f'- [{role}] Tip={link.kind} | Metin="{link.label}"{price} | href="{dec}" (data-cta="{role}")')
+        price = f" | Price/Note: {link.price_note}" if link.price_note else ""
+        lines.append(f'- [{role}] Type={link.kind} | Label="{link.label}"{price} | href="{dec}" (data-cta="{role}")')
     return "\n".join(lines)
 
 
 def _format_images_for_prompt(req: GenerateLandingPageRequest) -> str:
     imgs = req.normalized_images()
     if not imgs:
-        return "Ürün görseli verilmedi (CSS/HTML ile içi dolu, gerçekçi ürün arayüzü dashboard kartı çiz)."
+        return "No product images provided (draw a populated, realistic product UI dashboard card using HTML/CSS)."
     lines = []
     for i, img in enumerate(imgs, start=1):
-        cap = f" — Açıklama: {img.caption}" if img.caption else ""
-        lines.append(f"- Görsel {i}: {img.url}{cap}")
+        cap = f" — Caption: {img.caption}" if img.caption else ""
+        lines.append(f"- Image {i}: {img.url}{cap}")
     return "\n".join(lines)
 
 
 async def plan_landing_page(req: GenerateLandingPageRequest, brand_dna: BrandDNA) -> tuple[dict[str, Any], str]:
-    lang_label = "Türkçe" if req.language == "tr" else "English"
+    lang_label = "Turkish (Türkçe)" if req.language == "tr" else "English"
     media_items, text_guides, used_assets = _load_style_assets(req)
     if used_assets:
         brand_dna.style_assets_used = used_assets
@@ -371,70 +371,70 @@ async def plan_landing_page(req: GenerateLandingPageRequest, brand_dna: BrandDNA
 
     combined_style_guide = "\n\n".join(
         p for p in [req.style_guide.strip(), *text_guides] if p
-    ) or "Yok"
+    ) or "None"
 
     system_prompt = (
-        "Sen dönüşüm odaklı (CRO) kıdemli bir B2B/SaaS büyüme stratejistisin. "
-        "Verilen ürün bilgisi, marka DNA'sı ve varsa ekli görsel referans/style guide dokümanına göre "
-        "yüksek dönüşümlü bir kampanya landing page planı çıkar. "
-        "Sadece geçerli JSON döndür, başka açıklama ekleme."
+        "You are a senior conversion-rate-optimization (CRO) B2B/SaaS growth strategist. "
+        "Based on the provided product information, brand DNA, and any attached visual reference or style guide, "
+        "produce a high-converting campaign landing page plan. "
+        "Return ONLY valid JSON with no extra commentary."
     )
     user_prompt = f"""
-Dil: {lang_label}
+Output language for all copy fields: {lang_label}
 
---- ÜRÜN BİLGİLERİ ---
-Satılacak Ürün: {req.product_name}
-Ürün Detayı / Açıklaması: {req.product_description}
-Hedef Kitle: {req.target_audience or "Belirtilmedi (ürün açıklamasından çıkar)"}
-Satın Alım / Üyelik Linkleri:
+--- PRODUCT DETAILS ---
+Product Name: {req.product_name}
+Product Description: {req.product_description}
+Target Audience: {req.target_audience or "Not specified (infer from product description)"}
+Purchase / Signup Links:
 {_format_cta_links_for_prompt(req)}
-WhatsApp: {"Var" if req.whatsapp_number else "Yok"}
-Ürün Görseli Sayısı: {len(req.normalized_images())}
+WhatsApp: {"Yes" if req.whatsapp_number else "No"}
+Product Image Count: {len(req.normalized_images())}
 
---- MARKA DNA & STYLE GUIDE ---
-Referans Site: {brand_dna.source_url or "Yok"}
-Site Başlığı: {brand_dna.site_title or "-"}
-Marka Renkleri: {color_hints}
-Sabit Renk Tercihi: Ana={req.brand_primary_color or '-'}, Vurgu={req.brand_accent_color or '-'}
-Fontlar: {brand_dna.fonts}
-Zemin Tonu: {brand_dna.background_tone}
-Örnek Başlıklar: {brand_dna.headings_sample}
-Ekli Style Guide Dosyaları / Ekran Görüntüleri: {used_assets or "Yok"}
-Style Guide Metni:
+--- BRAND DNA & STYLE GUIDE ---
+Reference Website: {brand_dna.source_url or "None"}
+Site Title: {brand_dna.site_title or "-"}
+Brand Colors: {color_hints}
+Pinned Color Preference: Primary={req.brand_primary_color or '-'}, Accent={req.brand_accent_color or '-'}
+Fonts: {brand_dna.fonts}
+Background Tone: {brand_dna.background_tone}
+Sample Headings: {brand_dna.headings_sample}
+Attached Style Guide Files / Screenshots: {used_assets or "None"}
+Style Guide Text:
 {combined_style_guide}
 
-Aşağıdaki JSON şemasında net, ikna edici, abartısız ve somut bir sayfa planı üret:
+Produce a clear, persuasive, grounded, and concrete page plan matching this JSON schema:
 {{
-  "badge": "Kısa üst rozet metni (2-5 kelime)",
-  "headline": "Güçlü, net ana başlık (max 12 kelime)",
-  "subheadline": "Değer önerisini 1-2 cümlede net açıklayan alt başlık",
+  "badge": "Short top badge text (2-5 words)",
+  "headline": "Strong, clear main headline (max 12 words)",
+  "subheadline": "Subheadline explaining the value proposition in 1-2 sentences",
   "primary_color": "#hex",
   "secondary_color": "#hex",
-  "surface_style": "light veya dark",
-  "font_family": "Google Fonts font adı (örn. Plus Jakarta Sans veya Inter)",
-  "visual_direction": "Referans site / görselden çıkarılan görsel hissin 1 cümlelik özeti",
+  "surface_style": "light or dark",
+  "font_family": "Google Fonts family name (e.g. Plus Jakarta Sans or Inter)",
+  "visual_direction": "One-sentence summary of the visual feel derived from the reference site or image",
   "benefits": [
-    {{"title": "Kısa başlık", "desc": "1-2 cümle somut fayda"}},
-    {{"title": "Kısa başlık", "desc": "1-2 cümle somut fayda"}},
-    {{"title": "Kısa başlık", "desc": "1-2 cümle somut fayda"}}
+    {{"title": "Short title", "desc": "1-2 sentences of concrete benefit"}},
+    {{"title": "Short title", "desc": "1-2 sentences of concrete benefit"}},
+    {{"title": "Short title", "desc": "1-2 sentences of concrete benefit"}}
   ],
   "steps": [
-    {{"step": "01", "title": "Adım 1", "desc": "Kısa açıklama"}},
-    {{"step": "02", "title": "Adım 2", "desc": "Kısa açıklama"}},
-    {{"step": "03", "title": "Adım 3", "desc": "Kısa açıklama"}}
+    {{"step": "01", "title": "Step 1", "desc": "Short description"}},
+    {{"step": "02", "title": "Step 2", "desc": "Short description"}},
+    {{"step": "03", "title": "Step 3", "desc": "Short description"}}
   ],
   "trust_metrics": [
-    {{"value": "Kısa vurgu", "label": "Açıklama"}},
-    {{"value": "Kısa vurgu", "label": "Açıklama"}},
-    {{"value": "Kısa vurgu", "label": "Açıklama"}}
+    {{"value": "Short highlight", "label": "Label"}},
+    {{"value": "Short highlight", "label": "Label"}},
+    {{"value": "Short highlight", "label": "Label"}}
   ],
   "faq": [
-    {{"q": "Sık soru 1", "a": "Net yanıt 1"}},
-    {{"q": "Sık soru 2", "a": "Net yanıt 2"}},
-    {{"q": "Sık soru 3", "a": "Net yanıt 3"}}
+    {{"q": "Question 1", "a": "Clear answer 1"}},
+    {{"q": "Question 2", "a": "Clear answer 2"}},
+    {{"q": "Question 3", "a": "Clear answer 3"}}
   ],
-  "closing_cta_headline": "Kapanış aksiyon başlığı",
-  "closing_cta_sub": "Kapanış destek cümlesi"
+  "closing_cta_headline": "Closing CTA headline",
+  "closing_cta_sub": "Closing supporting sentence"
 }}
 """
     raw, used_model, elapsed, usage = await _call_llm(
@@ -463,76 +463,77 @@ async def generate_landing_html(
     plan: dict[str, Any],
 ) -> tuple[str, str, float, dict[str, Any]]:
     wa_url = build_whatsapp_url(req)
-    lang_label = "Türkçe" if req.language == "tr" else "English"
+    lang_label = "Turkish (Türkçe)" if req.language == "tr" else "English"
     media_items, text_guides, used_assets = _load_style_assets(req)
     cta_links = req.normalized_cta_links()
     has_multi_plans = len(cta_links) >= 2 and any(l.price_note for l in cta_links)
 
     combined_style_guide = "\n\n".join(
         p for p in [req.style_guide.strip(), *text_guides] if p
-    ) or "Yok"
+    ) or "None"
 
     system_prompt = (
-        "Sen ödüllü bir SaaS ürün tasarımcısı ve kıdemli frontend geliştiricisisin. "
-        "Verilen marka DNA'sına, varsa ekli görsel referans/style guide dokümanına ve dönüşüm planına göre TEK DOSYALIK, "
-        "harici build gerektirmeyen, mobilde ve masaüstünde kusursuz görünen, modern ve güven veren bir HTML landing page üret.\n"
-        "KESİN KURALLAR:\n"
-        "1. Sadece saf HTML kodu döndür (<!DOCTYPE html> ile başla, </html> ile bitir; açıklama veya markdown kod bloğu yazma).\n"
-        "2. Tasarım için <script src=\"https://cdn.tailwindcss.com\"></script> ve Google Fonts kullan; ASLA inline tailwind.config <script> yazma (güvenlik gereği temizlenir). Özel marka renkleri için doğrudan Tailwind arbitrary değerleri (bg-[#1e3a8a], text-[#1e3a8a]) veya <style> içinde CSS değişkenleri kullan; her butonun arka plan ve yazı kontrastı yüksek ve okunaklı olsun.\n"
-        "3. HİÇBİR özel <script> yazma (tracking, GTM/GA4/Meta Pixel ve form gönderimi backend tarafından otomatik enjekte edilecek).\n"
-        "4. Verilen HER satın alma / üyelik linkini eksiksiz href ve data-cta attribute'u ile kullan.\n"
-        "5. WhatsApp linki verildiyse data-cta=\"whatsapp\" ile şık bir WhatsApp butonu ekle.\n"
-        "6. Eğer birden fazla paket/satın alma linki (fiyat/paket notuyla) verildiyse, mutlaka net ve şık bir 'Paketler / Seçenekler' kart bölümü oluştur ve her kartta ilgili linkin butonunu koy.\n"
-        "7. Eğer form isteniyorsa tam olarak <form data-lp-form=\"true\"> kullan ve içinde name, email, phone, company, note adlı input alanları ve type=\"submit\" butonu bulunsun.\n"
-        "8. SSS bölümü için JavaScript gerektirmeyen native <details> ve <summary> etiketlerini şık şekilde tasarla.\n"
-        "9. Ürün görselleri verildiyse bunların TAMAMINI zarif kart/vitrin içinde kullan (object-cover / rounded / shadow ve varsa açıklamasıyla). Görsel verilmediyse CSS/HTML ile içi dolu, gerçekçi ve şık bir ürün dashboard önizleme kartı (pencere başlığı + 3 mini KPI kutusu + 3-4 örnek veri satırı/durum rozeti; boş siyah kutu bırakma!) çiz.\n"
-        "10. Görsel hiyerarşi, boşluk (whitespace), kontrast ve mobil uyum (responsive) kusursuz olsun."
+        "You are an award-winning SaaS product designer and senior frontend engineer. "
+        "Using the provided brand DNA, any attached visual reference or style guide, and the conversion plan, "
+        "generate a SINGLE-FILE HTML landing page that requires no external build step and looks polished on both mobile and desktop.\n"
+        "STRICT RULES:\n"
+        "1. Return ONLY raw HTML (start with <!DOCTYPE html> and end with </html>; no explanations or markdown code fences).\n"
+        "2. Use <script src=\"https://cdn.tailwindcss.com\"></script> and Google Fonts; NEVER write an inline tailwind.config <script> (it is stripped by the sanitizer). Use direct Tailwind arbitrary color values (bg-[#1e3a8a], text-[#1e3a8a]) or CSS variables inside <style>, ensuring every button has high, readable foreground/background contrast.\n"
+        "3. Do NOT write any custom <script> tags (tracking, GTM/GA4/Meta Pixel, and form submission are injected automatically by the backend).\n"
+        "4. Include EVERY provided purchase/signup link with its exact href and data-cta attribute.\n"
+        "5. If a WhatsApp link is provided, include a clean WhatsApp button with data-cta=\"whatsapp\".\n"
+        "6. If multiple plan/purchase links with price notes are provided, build a clear 'Plans / Options' card section with each link's CTA button.\n"
+        "7. If a lead form is requested, use <form data-lp-form=\"true\"> containing inputs named name, email, phone, company, note and a type=\"submit\" button.\n"
+        "8. Build the FAQ section using styled native <details> and <summary> elements (no JavaScript required).\n"
+        "9. If product images are provided, display ALL of them in clean showcase cards (object-cover / rounded / shadow, plus captions if given). If no images are provided, build a realistic, populated product UI dashboard preview card using HTML/CSS (window header, 3 mini KPI boxes, 3-4 sample data rows or status badges — never leave an empty dark box).\n"
+        "10. Maintain crisp visual hierarchy, generous whitespace, strong contrast, and responsive mobile layouts.\n"
+        "11. Write all visible page copy, labels, navigation, and form placeholders strictly in the requested output language."
     )
 
     user_prompt = f"""
-Dil: {lang_label}
+Output language for all visible page text: {lang_label}
 
-=== SAYFA PLANI (JSON) ===
+=== PAGE PLAN (JSON) ===
 {json.dumps(plan, ensure_ascii=False, indent=2)}
 
-=== MARKA DNA & GÖRSEL REFERANS ===
-Logo URL: {brand_dna.logo_url or "Yok (ürün/marka adını temiz tipografiyle logo olarak yaz)"}
-Favicon URL: {brand_dna.favicon_url or "Yok"}
-Referans Site: {brand_dna.source_url or "Yok"}
-Marka Renkleri: {brand_dna.primary_colors + brand_dna.accent_colors}
-Sabit Renk Tercihi: Ana={req.brand_primary_color or '-'}, Vurgu={req.brand_accent_color or '-'}
-Fontlar: {brand_dna.fonts}
-Zemin Tonu: {brand_dna.background_tone}
-Ekli Görsel/PDF Referanslar: {used_assets or "Yok"}
-Style Guide Metni:
+=== BRAND DNA & VISUAL REFERENCE ===
+Logo URL: {brand_dna.logo_url or "None (render the product/brand name with clean typography as the logo)"}
+Favicon URL: {brand_dna.favicon_url or "None"}
+Reference Website: {brand_dna.source_url or "None"}
+Brand Colors: {brand_dna.primary_colors + brand_dna.accent_colors}
+Pinned Color Preference: Primary={req.brand_primary_color or '-'}, Accent={req.brand_accent_color or '-'}
+Fonts: {brand_dna.fonts}
+Background Tone: {brand_dna.background_tone}
+Attached Image/PDF References: {used_assets or "None"}
+Style Guide Text:
 {combined_style_guide}
 
-=== ÜRÜN & SATIN ALIM / ÜYELİK LİNKLERİ ===
-Ürün Adı: {req.product_name}
-Ürün Açıklaması: {req.product_description}
-Hedef Kitle: {req.target_audience or "-"}
-Satın Alım / Üyelik Linkleri (HEPSİNİ KULLAN):
+=== PRODUCT & PURCHASE / SIGNUP LINKS ===
+Product Name: {req.product_name}
+Product Description: {req.product_description}
+Target Audience: {req.target_audience or "-"}
+Purchase / Signup Links (USE ALL):
 {_format_cta_links_for_prompt(req)}
-WhatsApp CTA: href="{wa_url or '-'}" (varsa data-cta="whatsapp")
-Gömülü Lead Formu Eklensin mi?: {"EVET (<form data-lp-form=\"true\">)" if req.include_lead_form else "HAYIR"}
-Kampanya Etiketi: {req.tracking.campaign_tag}
+WhatsApp CTA: href="{wa_url or '-'}" (use data-cta="whatsapp" if provided)
+Include Embedded Lead Form?: {"YES (<form data-lp-form=\"true\">)" if req.include_lead_form else "NO"}
+Campaign Tag: {req.tracking.campaign_tag}
 
-=== ÜRÜN GÖRSELLERİ ===
+=== PRODUCT IMAGES ===
 {_format_images_for_prompt(req)}
 
-Bölüm sırası:
-1. Temiz sticky üst bar (Logo / Marka adı + kısa nav linkleri + Ana CTA butonu)
-2. Etkileyici Hero bölümü (Üst rozet, güçlü H1, net alt açıklama, Ana CTA + varsa ikincil/WhatsApp CTA, sağda/altta ilk ürün görseli veya içi dolu şık UI dashboard kartı)
-3. Güven / Öne Çıkan Değer şeridi (3 vurgu kutusu)
-4. Ürün Özellikleri / Faydalar bölümü (3-4 modern kart, temiz inline SVG ikonlarla)
-5. Varsa ek ürün görselleri galerisi (açıklamalarıyla)
-6. "Nasıl Çalışır?" (3 net adım)
-7. {"Paketler & Satın Alım / Üyelik Seçenekleri (her link için ayrı şık kart ve CTA butonu)" if has_multi_plans else "Öne Çıkan Teklif Vurgusu"}
-8. {"Hızlı Pilot / Başvuru Formu (<form data-lp-form=\"true\"> — Ad Soyad [name='name'], İş E-postası [name='email'], Telefon [name='phone'], Şirket [name='company'], Kısa Not [name='note'])" if req.include_lead_form else ""}
-9. Sıkça Sorulan Sorular (<details><summary> ile)
-10. Kapanış CTA bandı + sade footer
+Section order:
+1. Clean sticky top bar (Logo / brand name + concise nav links + primary CTA button)
+2. Compelling hero section (top badge, strong H1, clear subheadline, primary CTA + optional secondary/WhatsApp CTA, first product image or populated UI dashboard card on the right/below)
+3. Trust / key value strip (3 highlight boxes)
+4. Product features / benefits section (3-4 modern cards with clean inline SVG icons)
+5. Additional product images gallery if provided (with captions)
+6. "How It Works" (3 clear steps)
+7. {"Plans & Purchase / Signup Options (separate card and CTA button for each link)" if has_multi_plans else "Featured Offer Highlight"}
+8. {"Quick Pilot / Application Form (<form data-lp-form=\"true\"> — Full Name [name='name'], Work Email [name='email'], Phone [name='phone'], Company [name='company'], Short Note [name='note'])" if req.include_lead_form else ""}
+9. Frequently Asked Questions (using <details><summary>)
+10. Closing CTA band + minimal footer
 
-Şimdi eksiksiz, modern, yüksek dönüşümlü tek dosyalık HTML'i üret.
+Now generate the complete, modern, high-converting single-file HTML.
 """
     html, used_model, elapsed, usage = await _call_llm(
         prompt=user_prompt,
@@ -554,19 +555,19 @@ async def revise_landing_html(
     req_model: str = "",
 ) -> tuple[str, str, float]:
     system_prompt = (
-        "Sen kıdemli bir frontend ve dönüşüm tasarımcısısın. "
-        "Verilen mevcut landing page HTML'ini kullanıcının revizyon talimatına göre güncelle.\n"
-        "KURALLAR:\n"
-        "1. Sadece güncel saf HTML'i döndür (<!DOCTYPE html> ile başla, </html> ile bitir; açıklama veya markdown çiti koyma).\n"
-        "2. Mevcut data-cta attribute'larını (primary, secondary, plan_*, whatsapp) ve <form data-lp-form=\"true\"> yapısını bozma.\n"
-        "3. Özel <script> yazma (tracking ve pixel scriptleri sistem tarafından otomatik yeniden enjekte edilir).\n"
-        "4. İstenen değişikliği net ve kaliteli şekilde uygula, mobil uyumu koru."
+        "You are a senior frontend engineer and conversion designer. "
+        "Update the provided landing page HTML according to the user's revision instruction.\n"
+        "RULES:\n"
+        "1. Return ONLY raw updated HTML (start with <!DOCTYPE html> and end with </html>; no explanations or markdown fences).\n"
+        "2. Preserve existing data-cta attributes (primary, secondary, plan_*, whatsapp) and the <form data-lp-form=\"true\"> structure.\n"
+        "3. Do NOT write custom <script> tags (tracking and pixel scripts are automatically re-injected by the backend).\n"
+        "4. Apply the requested change cleanly while maintaining mobile responsiveness and the page's original language."
     )
     user_prompt = f"""
-REVİZYON TALİMATI:
+REVISION INSTRUCTION:
 {instruction}
 
-MEVCUT HTML:
+CURRENT HTML:
 {current_html}
 """
     prov = req_provider if req_provider != "auto" else req.llm_provider

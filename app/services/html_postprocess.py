@@ -275,7 +275,7 @@ def sanitize_and_inject_tracking(
     # 5. Safely inject validated GTM / GA4 / Meta Pixel snippets
     _inject_ad_pixels(soup, req)
 
-    # 5. Inject standardized tracking + form handler script
+    # 6. Inject standardized tracking + form handler script
     track_config = {
         "slug": slug,
         "apiBase": api_base_url.rstrip("/"),

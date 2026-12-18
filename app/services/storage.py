@@ -85,7 +85,7 @@ class PageStore:
         brand_dna: BrandDNA,
         plan_summary: dict,
         html: str,
-        note: str = "İlk üretim",
+        note: str = "Initial generation",
     ) -> dict:
         now = _now_iso()
         with self._conn() as conn:

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
-PlusClouds AI Landing Page Agent — Parametrik CLI
-Hem doğrudan lokal modda hem de --api-url ile uzak HTTP REST sunucusuna karşı çalışır.
+PlusClouds AI Landing Page Agent — Parametric CLI
+Runs either directly in local mode or against a remote HTTP REST server via --api-url.
 """
 
 import argparse
@@ -29,10 +29,10 @@ from app.services.storage import store
 
 
 def _stage_local_file(path_str: str, prefix: str) -> tuple[str, str, str]:
-    """Lokal dosyayı uploads/ klasörüne kopyalar; (url, filename, mime_type) döndürür."""
+    """Copies a local file into the uploads/ directory and returns (url, filename, mime_type)."""
     p = Path(path_str).expanduser().resolve()
     if not p.exists() or not p.is_file():
-        raise FileNotFoundError(f"Dosya bulunamadı: {path_str}")
+        raise FileNotFoundError(f"File not found: {path_str}")
     ext = p.suffix.lower() or ".bin"
     dest_name = f"{prefix}_{uuid.uuid4().hex[:12]}{ext}"
     dest_path = settings.uploads_dir / dest_name
@@ -43,17 +43,17 @@ def _stage_local_file(path_str: str, prefix: str) -> tuple[str, str, str]:
 
 
 def _parse_cta_flag(raw: str) -> CtaLinkItem:
-    """Format: 'Label|URL' veya 'Label|URL|kind|price_note'"""
+    """Format: 'Label|URL' or 'Label|URL|kind|price_note'"""
     parts = [p.strip() for p in raw.split("|")]
     if len(parts) < 2 or not parts[0] or not parts[1]:
-        raise ValueError(f"Geçersiz --cta formatı: '{raw}'. Beklenen: 'Buton Metni|https://link|buy|Fiyat Notu'")
+        raise ValueError(f"Invalid --cta format: '{raw}'. Expected: 'Button Label|https://link|buy|Price Note'")
     kind = parts[2] if len(parts) >= 3 and parts[2] in ("buy", "signup", "demo", "other") else "buy"
     price_note = parts[3] if len(parts) >= 4 else ""
     return CtaLinkItem(label=parts[0], url=parts[1], kind=kind, price_note=price_note)
 
 
 def _parse_image_flag(raw: str) -> ProductImageItem:
-    """Format: 'URL_veya_dosya' veya 'URL_veya_dosya|Açıklama'"""
+    """Format: 'URL_or_file' or 'URL_or_file|Caption'"""
     parts = [p.strip() for p in raw.split("|", 1)]
     target = parts[0]
     caption = parts[1] if len(parts) > 1 else ""
@@ -83,13 +83,13 @@ def _build_request_from_args(args: argparse.Namespace) -> GenerateLandingPageReq
     if getattr(args, "stdin", False):
         raw_in = sys.stdin.read().strip()
         if not raw_in:
-            raise ValueError("--stdin verildi ancak giriş boş.")
+            raise ValueError("--stdin was provided, but input is empty.")
         base_data = json.loads(raw_in)
     elif getattr(args, "config", None):
         cfg_path = Path(args.config).expanduser()
         base_data = json.loads(cfg_path.read_text(encoding="utf-8"))
 
-    # CLI flag overrides (boş olmayan her flag JSON config'i ezer)
+    # CLI flag overrides (any non-empty flag overrides the JSON config)
     if args.product_name:
         base_data["product_name"] = args.product_name
     if args.description:
@@ -188,7 +188,7 @@ async def _cmd_generate(args: argparse.Namespace) -> int:
         with httpx.Client(timeout=240.0) as client:
             r = client.post(url, headers=_api_headers(args.api_key), json=req.model_dump())
             if r.status_code >= 400:
-                print(f"Hata ({r.status_code}): {r.text}", file=sys.stderr)
+                print(f"Error ({r.status_code}): {r.text}", file=sys.stderr)
                 return 1
             resp_data = r.json()
         html_out = resp_data["html"]
@@ -246,7 +246,7 @@ async def _cmd_revise(args: argparse.Namespace) -> int:
         with httpx.Client(timeout=240.0) as client:
             r = client.post(url, headers=_api_headers(args.api_key), json=body)
             if r.status_code >= 400:
-                print(f"Hata ({r.status_code}): {r.text}", file=sys.stderr)
+                print(f"Error ({r.status_code}): {r.text}", file=sys.stderr)
                 return 1
             resp_data = r.json()
         html_out = resp_data["html"]
@@ -298,7 +298,7 @@ async def _cmd_list(args: argparse.Namespace) -> int:
         print(json.dumps({"pages": pages}, ensure_ascii=False, indent=2))
         return 0
     if not pages:
-        print("Kayıtlı landing page yok.")
+        print("No saved landing pages.")
         return 0
     for p in pages:
         print(
@@ -324,13 +324,13 @@ async def _cmd_get(args: argparse.Namespace) -> int:
                 params=params,
             )
             if r.status_code >= 400:
-                print(f"Hata ({r.status_code}): {r.text}", file=sys.stderr)
+                print(f"Error ({r.status_code}): {r.text}", file=sys.stderr)
                 return 1
             if params["format"] == "html":
                 html_out = r.text
                 if args.output:
                     Path(args.output).write_text(html_out, encoding="utf-8")
-                    print(f"Kaydedildi: {args.output}")
+                    print(f"Saved: {args.output}")
                 else:
                     print(html_out)
                 return 0
@@ -340,13 +340,13 @@ async def _cmd_get(args: argparse.Namespace) -> int:
 
     page = store.get_page(args.slug, version=args.version)
     if not page:
-        print(f"Sayfa bulunamadı: {args.slug}", file=sys.stderr)
+        print(f"Page not found: {args.slug}", file=sys.stderr)
         return 1
     html_out = export_html(page, portable=args.portable)
     if args.output:
         out_path = Path(args.output).expanduser().resolve()
         out_path.write_text(html_out, encoding="utf-8")
-        print(f"Kaydedildi: {out_path}")
+        print(f"Saved: {out_path}")
         return 0
     if args.stdout_html:
         print(html_out)
@@ -372,12 +372,12 @@ async def _cmd_stats(args: argparse.Namespace) -> int:
                 headers=_api_headers(args.api_key),
             )
             if r.status_code >= 400:
-                print(f"Hata ({r.status_code}): {r.text}", file=sys.stderr)
+                print(f"Error ({r.status_code}): {r.text}", file=sys.stderr)
                 return 1
             st = r.json()
     else:
         if not store.get_page(args.slug):
-            print(f"Sayfa bulunamadı: {args.slug}", file=sys.stderr)
+            print(f"Page not found: {args.slug}", file=sys.stderr)
             return 1
         st = store.get_stats(args.slug)
 
@@ -405,12 +405,12 @@ async def _cmd_models(args: argparse.Namespace) -> int:
     if args.json:
         print(json.dumps(data, ensure_ascii=False, indent=2))
         return 0
-    print(f"Varsayılan Sağlayıcı: {data['default_provider']}")
-    print(f"PlusClouds Varsayılan: {data['plusclouds_default']}")
+    print(f"Default Provider: {data['default_provider']}")
+    print(f"PlusClouds Default: {data['plusclouds_default']}")
     for m in data.get("plusclouds_models", []):
         p = m.get("pricing") or {}
         print(f"  - {m['id']:32s} modalities={m.get('modalities')} in=${p.get('input_per_1m')} out=${p.get('output_per_1m')}")
-    print(f"Gemini Varsayılan: {data['gemini_default']} (configured={data['gemini_configured']})")
+    print(f"Gemini Default: {data['gemini_default']} (configured={data['gemini_configured']})")
     return 0
 
 
@@ -422,12 +422,12 @@ async def _cmd_delete(args: argparse.Namespace) -> int:
                 headers=_api_headers(args.api_key),
             )
             if r.status_code >= 400:
-                print(f"Hata ({r.status_code}): {r.text}", file=sys.stderr)
+                print(f"Error ({r.status_code}): {r.text}", file=sys.stderr)
                 return 1
             print(json.dumps(r.json(), ensure_ascii=False))
             return 0
     if not store.delete_page(args.slug):
-        print(f"Sayfa bulunamadı: {args.slug}", file=sys.stderr)
+        print(f"Page not found: {args.slug}", file=sys.stderr)
         return 1
     print(json.dumps({"deleted": True, "slug": args.slug}))
     return 0
@@ -435,85 +435,85 @@ async def _cmd_delete(args: argparse.Namespace) -> int:
 
 def build_parser() -> argparse.ArgumentParser:
     common = argparse.ArgumentParser(add_help=False)
-    common.add_argument("--api-url", default="", help="Uzak FastAPI REST sunucusu (boşsa lokal doğrudan çalışır)")
-    common.add_argument("--api-key", default="", help="AGENT_API_KEY tanımlıysa Bearer token")
-    common.add_argument("--json", action="store_true", help="Makine okunabilir JSON çıktı")
+    common.add_argument("--api-url", default="", help="Remote FastAPI REST server URL (runs locally if omitted)")
+    common.add_argument("--api-key", default="", help="Bearer token when AGENT_API_KEY is enabled")
+    common.add_argument("--json", action="store_true", help="Machine-readable JSON output")
 
     parser = argparse.ArgumentParser(
         prog="lp-agent",
-        description="PlusClouds AI Landing Page Agent — Parametrik CLI & REST İstemcisi",
+        description="PlusClouds AI Landing Page Agent — Parametric CLI & REST Client",
     )
     sub = parser.add_subparsers(dest="command", required=True)
 
     # generate
-    g = sub.add_parser("generate", parents=[common], help="Parametrik yeni landing page üret")
-    g.add_argument("--config", "-c", help="JSON parametre dosyası yolu (örn. examples/startup-tr.json)")
-    g.add_argument("--stdin", action="store_true", help="JSON parametrelerini stdin'den oku")
-    g.add_argument("--product-name", "-p", help="1. Satılacak ürün adı")
-    g.add_argument("--description", "-d", help="2. Ürün açıklaması (veya @dosya.txt)")
-    g.add_argument("--target-audience", help="Hedef kitle")
-    g.add_argument("--image", action="append", help="3. Ürün görseli: 'URL_veya_dosya' veya 'URL|Açıklama' (tekrarlanabilir)")
-    g.add_argument("--cta", action="append", help="4. Satın alım/üyelik linki: 'Metin|URL|buy/signup/demo|Fiyat' (tekrarlanabilir)")
-    g.add_argument("--primary-url", help="Tekil ana satın alım / üyelik linki (kısayol)")
-    g.add_argument("--primary-text", help="Tekil ana buton metni")
-    g.add_argument("--whatsapp", help="Kampanya kodlu WhatsApp numarası (örn. 905551234567)")
-    g.add_argument("--no-form", action="store_true", help="Gömülü lead formunu kapat")
-    g.add_argument("--reference-url", "-r", help="5. Görsel doku referans web sitesi URL'i")
-    g.add_argument("--style-guide", help="Style guide metni (veya @style.md)")
-    g.add_argument("--style-asset", action="append", help="Referans ekran görüntüsü (PNG/JPG) veya PDF/MD style guide dosyası")
-    g.add_argument("--primary-color", help="Sabit ana marka rengi (#hex)")
-    g.add_argument("--accent-color", help="Sabit vurgu rengi (#hex)")
-    g.add_argument("--campaign-tag", help="6. Kampanya tag'i")
+    g = sub.add_parser("generate", parents=[common], help="Generate a new landing page parametrically")
+    g.add_argument("--config", "-c", help="Path to JSON parameter file (e.g. examples/startup-tr.json)")
+    g.add_argument("--stdin", action="store_true", help="Read JSON parameters from stdin")
+    g.add_argument("--product-name", "-p", help="1. Product name to promote")
+    g.add_argument("--description", "-d", help="2. Product description (or @file.txt)")
+    g.add_argument("--target-audience", help="Target audience")
+    g.add_argument("--image", action="append", help="3. Product image: 'URL_or_file' or 'URL|Caption' (repeatable)")
+    g.add_argument("--cta", action="append", help="4. Purchase/signup link: 'Label|URL|buy/signup/demo|Price' (repeatable)")
+    g.add_argument("--primary-url", help="Single primary purchase/signup URL (shortcut)")
+    g.add_argument("--primary-text", help="Single primary button label")
+    g.add_argument("--whatsapp", help="WhatsApp number for campaign-tagged messages (e.g. 905551234567)")
+    g.add_argument("--no-form", action="store_true", help="Disable the embedded lead form")
+    g.add_argument("--reference-url", "-r", help="5. Reference website URL for visual tone and brand DNA")
+    g.add_argument("--style-guide", help="Style guide text (or @style.md)")
+    g.add_argument("--style-asset", action="append", help="Reference screenshot (PNG/JPG) or PDF/MD style guide file")
+    g.add_argument("--primary-color", help="Fixed primary brand color (#hex)")
+    g.add_argument("--accent-color", help="Fixed accent brand color (#hex)")
+    g.add_argument("--campaign-tag", help="6. Campaign attribution tag")
     g.add_argument("--utm-source", help="UTM source")
     g.add_argument("--utm-medium", help="UTM medium")
     g.add_argument("--utm-campaign", help="UTM campaign")
-    g.add_argument("--rep", help="Atanacak müşteri temsilcisi (ref)")
-    g.add_argument("--webhook-url", help="Eaglet / n8n webhook URL'i")
-    g.add_argument("--tracking-link", action="append", help="Harici takip / beacon URL'i (tekrarlanabilir)")
+    g.add_argument("--rep", help="Assigned sales representative (ref)")
+    g.add_argument("--webhook-url", help="Eaglet / n8n webhook URL")
+    g.add_argument("--tracking-link", action="append", help="External tracking / beacon URL (repeatable)")
     g.add_argument("--gtm-id", help="Google Tag Manager ID (GTM-XXXX)")
     g.add_argument("--ga4-id", help="Google Analytics 4 ID (G-XXXX)")
     g.add_argument("--meta-pixel-id", help="Meta Pixel ID")
-    g.add_argument("--indexable", action="store_true", help="noindex etiketini kaldır")
-    g.add_argument("--slug", help="Özel URL slug")
-    g.add_argument("--lang", choices=["tr", "en"], help="Sayfa dili")
-    g.add_argument("--provider", choices=["plusclouds", "gemini", "auto"], help="LLM sağlayıcısı")
-    g.add_argument("--model", "-m", help="LLM modeli (örn. plusclouds/glm-5.3-flash)")
-    g.add_argument("--base-url", help="Tracking/canlı link temel URL'i")
-    g.add_argument("--output", "-o", help="Üretilen HTML'i bu dosya yoluna kaydet")
-    g.add_argument("--portable", action="store_true", help="Yüklenen görselleri base64 olarak HTML'e göm")
-    g.add_argument("--stdout-html", action="store_true", help="Ham HTML'i doğrudan stdout'a bas")
+    g.add_argument("--indexable", action="store_true", help="Remove the noindex meta tag")
+    g.add_argument("--slug", help="Custom URL slug")
+    g.add_argument("--lang", choices=["tr", "en"], help="Page language")
+    g.add_argument("--provider", choices=["plusclouds", "gemini", "auto"], help="LLM provider")
+    g.add_argument("--model", "-m", help="LLM model ID (e.g. plusclouds/glm-5.3-flash)")
+    g.add_argument("--base-url", help="Base URL for tracking and live preview links")
+    g.add_argument("--output", "-o", help="Save generated HTML to this file path")
+    g.add_argument("--portable", action="store_true", help="Embed uploaded images as inline base64 in HTML")
+    g.add_argument("--stdout-html", action="store_true", help="Print raw HTML directly to stdout")
 
     # revise
-    rv = sub.add_parser("revise", parents=[common], help="Mevcut sayfayı talimatla revize et")
-    rv.add_argument("slug", help="Revize edilecek sayfanın slug'ı")
-    rv.add_argument("--instruction", "-i", required=True, help="Revizyon talimatı")
+    rv = sub.add_parser("revise", parents=[common], help="Revise an existing page with an instruction")
+    rv.add_argument("slug", help="Slug of the page to revise")
+    rv.add_argument("--instruction", "-i", required=True, help="Revision instruction")
     rv.add_argument("--provider", choices=["plusclouds", "gemini", "auto"])
-    rv.add_argument("--model", "-m", help="LLM modeli")
+    rv.add_argument("--model", "-m", help="LLM model ID")
     rv.add_argument("--base-url")
-    rv.add_argument("--output", "-o", help="Güncel HTML'i dosyaya kaydet")
+    rv.add_argument("--output", "-o", help="Save updated HTML to a file")
     rv.add_argument("--portable", action="store_true")
     rv.add_argument("--stdout-html", action="store_true")
 
     # list
-    sub.add_parser("list", parents=[common], help="Tüm kayıtlı landing page'leri listele")
+    sub.add_parser("list", parents=[common], help="List all saved landing pages")
 
     # get
-    gt = sub.add_parser("get", parents=[common], help="Bir sayfanın detayını veya HTML'ini al")
+    gt = sub.add_parser("get", parents=[common], help="Fetch metadata or HTML for a page")
     gt.add_argument("slug")
     gt.add_argument("--version", "-v", type=int)
-    gt.add_argument("--output", "-o", help="HTML'i dosyaya yaz")
+    gt.add_argument("--output", "-o", help="Write HTML to a file")
     gt.add_argument("--portable", action="store_true")
     gt.add_argument("--stdout-html", action="store_true")
 
     # stats
-    st = sub.add_parser("stats", parents=[common], help="Ziyaret, tıklama ve lead istatistiklerini göster")
+    st = sub.add_parser("stats", parents=[common], help="Show pageview, click, and lead statistics")
     st.add_argument("slug")
 
     # models
-    sub.add_parser("models", parents=[common], help="Aktif PlusClouds NeoCloud & Gemini modellerini listele")
+    sub.add_parser("models", parents=[common], help="List available PlusClouds NeoCloud & Gemini models")
 
     # delete
-    dl = sub.add_parser("delete", parents=[common], help="Bir sayfayı ve cache kaydını sil")
+    dl = sub.add_parser("delete", parents=[common], help="Delete a page and its cache entry")
     dl.add_argument("slug")
 
     return parser
@@ -534,7 +534,7 @@ def main() -> int:
     try:
         return asyncio.run(dispatch[args.command](args))
     except Exception as exc:
-        print(f"Hata: {exc}", file=sys.stderr)
+        print(f"Error: {exc}", file=sys.stderr)
         return 1
 
 

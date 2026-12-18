@@ -3,65 +3,65 @@ from pydantic import BaseModel, Field
 
 
 class ProductImageItem(BaseModel):
-    url: str = Field(..., min_length=1, description="Görsel URL'i veya /uploads/... yolu")
-    caption: str = Field(default="", description="Görselin neyi gösterdiği (opsiyonel)")
+    url: str = Field(..., min_length=1, description="Image URL or /uploads/... path")
+    caption: str = Field(default="", description="Optional caption describing the image")
 
 
 class CtaLinkItem(BaseModel):
-    label: str = Field(..., min_length=1, description="Buton veya paket adı (örn. Pro Paket Satın Al)")
-    url: str = Field(..., min_length=3, description="Satın alım veya üyelik linki")
-    kind: Literal["buy", "signup", "demo", "other"] = Field(default="buy", description="Link tipi")
-    price_note: str = Field(default="", description="Varsa fiyat veya kısa paket notu (örn. $49/ay)")
+    label: str = Field(..., min_length=1, description="Button or plan label (e.g., Start Growth Plan)")
+    url: str = Field(..., min_length=3, description="Purchase or signup destination URL")
+    kind: Literal["buy", "signup", "demo", "other"] = Field(default="buy", description="Link intent type")
+    price_note: str = Field(default="", description="Optional price or plan badge (e.g., $49/mo)")
 
 
 class StyleAssetItem(BaseModel):
-    url: str = Field(..., min_length=1, description="/uploads/... dosya yolu")
-    filename: str = Field(default="", description="Orijinal dosya adı")
-    mime_type: str = Field(default="", description="MIME türü (image/png, application/pdf, text/markdown vb.)")
+    url: str = Field(..., min_length=1, description="Uploaded /uploads/... file path")
+    filename: str = Field(default="", description="Original filename")
+    mime_type: str = Field(default="", description="MIME type (image/png, application/pdf, text/markdown, etc.)")
     kind: Literal["visual_ref", "style_guide_doc"] = Field(default="visual_ref")
 
 
 class TrackingConfig(BaseModel):
-    campaign_tag: str = Field(default="startup_tr_pilot", description="Ana kampanya etiketi")
-    utm_source: str = Field(default="ai_marketing", description="UTM source")
-    utm_medium: str = Field(default="landing_page", description="UTM medium")
-    utm_campaign: str = Field(default="startup_tr", description="UTM campaign")
-    assigned_rep: str = Field(default="", description="Eaglet / satış temsilcisi adı veya ID")
-    webhook_url: str = Field(default="", description="Lead / form / tıklama verisinin gönderileceği harici webhook (Eaglet / n8n / ActivePieces)")
-    tracking_links: list[str] = Field(default_factory=list, description="Harici takip / pixel / beacon linkleri")
-    gtm_id: str = Field(default="", description="Google Tag Manager ID (örn. GTM-XXXXXXX)")
-    ga4_id: str = Field(default="", description="Google Analytics 4 ID (örn. G-XXXXXXXXXX)")
+    campaign_tag: str = Field(default="startup_tr_pilot", description="Primary campaign attribution tag")
+    utm_source: str = Field(default="ai_marketing", description="Default UTM source")
+    utm_medium: str = Field(default="landing_page", description="Default UTM medium")
+    utm_campaign: str = Field(default="startup_tr", description="Default UTM campaign")
+    assigned_rep: str = Field(default="", description="Assigned sales representative name or ID (ref)")
+    webhook_url: str = Field(default="", description="External webhook URL for leads and clicks (Eaglet / n8n / ActivePieces)")
+    tracking_links: list[str] = Field(default_factory=list, description="Additional tracking pixel / beacon URLs")
+    gtm_id: str = Field(default="", description="Google Tag Manager container ID (e.g., GTM-XXXXXXX)")
+    ga4_id: str = Field(default="", description="Google Analytics 4 measurement ID (e.g., G-XXXXXXXXXX)")
     meta_pixel_id: str = Field(default="", description="Meta (Facebook/Instagram) Pixel ID")
-    noindex: bool = Field(default=True, description="Kampanya sayfasına noindex ekle")
+    noindex: bool = Field(default=True, description="Add robots noindex, nofollow meta tag to temporary campaign pages")
 
 
 class GenerateLandingPageRequest(BaseModel):
-    # 1. Satılacak ürün
-    product_name: str = Field(..., min_length=2, description="Satılacak ürün / hizmet adı")
-    # 2. Ürün detayı, açıklaması
-    product_description: str = Field(..., min_length=10, description="Ürün detayı, faydaları, teklif/fiyat/pilot açıklaması")
-    target_audience: str = Field(default="", description="Hedef kitle (opsiyonel)")
-    # 3. Varsa ürün resimleri (hem düz string listesi hem {url, caption} destekler)
-    product_images: list[ProductImageItem | str] = Field(default_factory=list, description="Ürün görselleri")
-    # 4. Satın alım linki veya üyelik linkleri (hem tekil ana/ikincil hem çoklu liste destekler)
-    primary_cta_url: str = Field(default="", description="Ana satın alım veya üyelik linki")
-    primary_cta_text: str = Field(default="Hemen Başla", description="Ana buton metni")
-    secondary_cta_url: str = Field(default="", description="İkincil link (opsiyonel)")
-    secondary_cta_text: str = Field(default="", description="İkincil buton metni")
-    cta_links: list[CtaLinkItem] = Field(default_factory=list, description="Çoklu satın alım / üyelik / paket linkleri")
-    whatsapp_number: str = Field(default="", description="Varsa kampanya kodlu WhatsApp numarası (örn. 905551234567)")
-    include_lead_form: bool = Field(default=True, description="Sayfa içine gömülü hızlı iletişim/pilot formu ekle")
-    # 5. Görsel tat ve dokunun nereden besleneceği, varsa style guide
-    reference_url: str = Field(default="", description="Görsel dilin besleneceği referans web sitesi URL'i")
-    style_guide: str = Field(default="", description="Varsa renk, font, ton veya tasarım kılavuzu notları")
-    style_assets: list[StyleAssetItem] = Field(default_factory=list, description="Yüklenen ekran görüntüsü referansları veya PDF/MD style guide dosyaları")
-    brand_primary_color: str = Field(default="", description="Opsiyonel sabit ana marka rengi (#hex)")
-    brand_accent_color: str = Field(default="", description="Opsiyonel sabit vurgu rengi (#hex)")
-    language: Literal["tr", "en"] = Field(default="tr", description="Sayfa dili")
-    # 6. Takip linkleri & slug & model seçimi
-    slug: str = Field(default="", description="Özel URL slug (boşsa ürün adından otomatik üretilir)")
-    llm_provider: Literal["plusclouds", "gemini", "auto"] = Field(default="auto", description="LLM sağlayıcısı")
-    llm_model: str = Field(default="", description="Özel model adı (örn. plusclouds/glm5.3, plusclouds/glm5.3-flash, gemini-3.1-flash-lite)")
+    # 1. Product to sell
+    product_name: str = Field(..., min_length=2, description="Product or service name")
+    # 2. Product details and description
+    product_description: str = Field(..., min_length=10, description="Product details, benefits, offer, or pilot terms")
+    target_audience: str = Field(default="", description="Optional target audience")
+    # 3. Optional product images (accepts plain URL strings or {url, caption} objects)
+    product_images: list[ProductImageItem | str] = Field(default_factory=list, description="Product images")
+    # 4. Purchase or signup links (supports single primary/secondary or dynamic multi-link list)
+    primary_cta_url: str = Field(default="", description="Primary purchase or signup URL")
+    primary_cta_text: str = Field(default="Get Started", description="Primary CTA button label")
+    secondary_cta_url: str = Field(default="", description="Optional secondary URL")
+    secondary_cta_text: str = Field(default="", description="Optional secondary button label")
+    cta_links: list[CtaLinkItem] = Field(default_factory=list, description="Multiple purchase, signup, or plan links")
+    whatsapp_number: str = Field(default="", description="Optional WhatsApp number for campaign-tagged chat (e.g., 905551234567)")
+    include_lead_form: bool = Field(default=True, description="Embed a lead capture form in the page")
+    # 5. Visual identity and optional style guide
+    reference_url: str = Field(default="", description="Reference website URL for automatic brand DNA extraction")
+    style_guide: str = Field(default="", description="Optional style guide notes (colors, fonts, tone)")
+    style_assets: list[StyleAssetItem] = Field(default_factory=list, description="Uploaded visual reference screenshots or PDF/MD style guides")
+    brand_primary_color: str = Field(default="", description="Optional fixed primary brand color (#hex)")
+    brand_accent_color: str = Field(default="", description="Optional fixed accent brand color (#hex)")
+    language: Literal["tr", "en"] = Field(default="tr", description="Generated landing page copy language")
+    # 6. Tracking, slug, and model selection
+    slug: str = Field(default="", description="Custom URL slug (auto-generated from product_name if omitted)")
+    llm_provider: Literal["plusclouds", "gemini", "auto"] = Field(default="auto", description="LLM provider")
+    llm_model: str = Field(default="", description="Explicit model ID (e.g., plusclouds/glm-5.3-flash, gemini-3.1-flash-lite)")
     tracking: TrackingConfig = Field(default_factory=TrackingConfig)
 
     def normalized_images(self) -> list[ProductImageItem]:
@@ -77,14 +77,14 @@ class GenerateLandingPageRequest(BaseModel):
     def normalized_cta_links(self) -> list[CtaLinkItem]:
         links: list[CtaLinkItem] = [l for l in self.cta_links if l.url.strip()]
         if not links and self.primary_cta_url.strip():
-            links.append(CtaLinkItem(label=self.primary_cta_text or "Hemen Başla", url=self.primary_cta_url.strip(), kind="buy"))
+            links.append(CtaLinkItem(label=self.primary_cta_text or "Get Started", url=self.primary_cta_url.strip(), kind="buy"))
             if self.secondary_cta_url.strip():
-                links.append(CtaLinkItem(label=self.secondary_cta_text or "Detayları Gör", url=self.secondary_cta_url.strip(), kind="demo"))
+                links.append(CtaLinkItem(label=self.secondary_cta_text or "Learn More", url=self.secondary_cta_url.strip(), kind="demo"))
         return links
 
 
 class ReviseLandingPageRequest(BaseModel):
-    instruction: str = Field(..., min_length=3, description="Sayfada yapılacak değişiklik talimatı")
+    instruction: str = Field(..., min_length=3, description="Natural-language revision instruction")
     llm_provider: Literal["plusclouds", "gemini", "auto"] = Field(default="auto")
     llm_model: str = Field(default="")
 

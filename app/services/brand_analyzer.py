@@ -161,7 +161,7 @@ def _pick_logo(soup: BeautifulSoup, base_url: str) -> str:
 async def analyze_brand(reference_url: str, style_guide: str = "") -> BrandDNA:
     dna = BrandDNA(source_url=reference_url.strip())
     if not reference_url or not reference_url.strip():
-        dna.style_summary = style_guide.strip() or "Modern, temiz ve yüksek dönüşümlü SaaS tasarım dili."
+        dna.style_summary = style_guide.strip() or "Modern, clean, high-converting SaaS design language."
         return dna
 
     url = reference_url.strip()
@@ -311,16 +311,16 @@ async def analyze_brand(reference_url: str, style_guide: str = "") -> BrandDNA:
             if dna.site_title:
                 summary_parts.append(f"Site: {dna.site_title}")
             if dna.primary_colors:
-                summary_parts.append(f"Ana renkler: {', '.join(dna.primary_colors)}")
+                summary_parts.append(f"Primary colors: {', '.join(dna.primary_colors)}")
             if dna.fonts:
-                summary_parts.append(f"Fontlar: {', '.join(dna.fonts)}")
-            summary_parts.append(f"Zemin tonu: {dna.background_tone}")
+                summary_parts.append(f"Fonts: {', '.join(dna.fonts)}")
+            summary_parts.append(f"Background tone: {dna.background_tone}")
             if style_guide.strip():
-                summary_parts.append(f"Ek Style Guide: {style_guide.strip()}")
+                summary_parts.append(f"Additional style guide: {style_guide.strip()}")
             dna.style_summary = " | ".join(summary_parts)
 
     except Exception as exc:
-        dna.warnings.append(f"Referans site tam okunamadı ({type(exc).__name__}: {exc}). Style guide ve akıllı varsayılanlarla devam edildi.")
-        dna.style_summary = style_guide.strip() or "Modern, güven veren teknoloji/SaaS tasarım dili."
+        dna.warnings.append(f"Could not fully read reference site ({type(exc).__name__}: {exc}). Continued with style guide and defaults.")
+        dna.style_summary = style_guide.strip() or "Modern, trustworthy technology/SaaS design language."
 
     return dna

@@ -22,7 +22,7 @@ from app.services.storage import store
 
 app = FastAPI(
     title="PlusClouds AI Landing Page Agent",
-    description="Parametrik CLI + HTTP REST API | CNAME + AI HTML üretim + Cache sunum + GTM/GA4/Meta/Eaglet ölçümleme",
+    description="Parametric CLI and HTTP REST API for AI landing page generation, cached serving, and GTM/GA4/Meta/Eaglet tracking.",
     version="1.3.0",
 )
 
@@ -40,7 +40,7 @@ STATIC_DIR = Path(__file__).resolve().parent / "static"
 
 
 def verify_api_key(authorization: str | None = Header(default=None), x_api_key: str | None = Header(default=None)):
-    """AGENT_API_KEY .env içinde tanımlıysa REST API uçlarını Bearer/X-API-Key ile korur."""
+    """Protects REST API endpoints with Bearer or X-API-Key auth when AGENT_API_KEY is set."""
     expected = (settings.agent_api_key or "").strip()
     if not expected:
         return
@@ -50,7 +50,7 @@ def verify_api_key(authorization: str | None = Header(default=None), x_api_key: 
     elif x_api_key:
         token = x_api_key.strip()
     if token != expected:
-        raise HTTPException(status_code=401, detail="Geçersiz veya eksik AGENT_API_KEY.")
+        raise HTTPException(status_code=401, detail="Invalid or missing AGENT_API_KEY.")
 
 
 def _request_base_url(request: Request) -> str:
@@ -82,7 +82,7 @@ def _build_page_response(page: dict, base_url: str) -> PageResponse:
 async def studio_home():
     studio_file = STATIC_DIR / "studio.html"
     if not studio_file.exists():
-        return HTMLResponse("<h1>Landing Page Agent Studio</h1><p>studio.html bulunamadı.</p>")
+        return HTMLResponse("<h1>Landing Page Agent Studio</h1><p>studio.html not found.</p>")
     return HTMLResponse(studio_file.read_text(encoding="utf-8"))
 
 
@@ -115,11 +115,11 @@ async def upload_image(request: Request, file: UploadFile = File(...)):
     orig_name = file.filename or "image.png"
     ext = Path(orig_name).suffix.lower()
     if ext not in allowed_exts:
-        raise HTTPException(status_code=400, detail="Desteklenen görsel formatları: png, jpg, jpeg, webp, gif, svg")
+        raise HTTPException(status_code=400, detail="Supported image formats: png, jpg, jpeg, webp, gif, svg")
 
     content = await file.read()
     if len(content) > 8 * 1024 * 1024:
-        raise HTTPException(status_code=400, detail="Görsel boyutu 8 MB sınırını aşıyor.")
+        raise HTTPException(status_code=400, detail="Image size exceeds the 8 MB limit.")
 
     filename = f"img_{uuid.uuid4().hex[:12]}{ext}"
     (settings.uploads_dir / filename).write_bytes(content)
@@ -142,12 +142,12 @@ async def upload_style_asset(request: Request, file: UploadFile = File(...)):
     if ext not in (image_exts | doc_exts):
         raise HTTPException(
             status_code=400,
-            detail="Desteklenen style guide / referans formatları: png, jpg, webp, pdf, md, txt, css, json",
+            detail="Supported style guide / reference formats: png, jpg, webp, pdf, md, txt, css, json",
         )
 
     content = await file.read()
     if len(content) > 10 * 1024 * 1024:
-        raise HTTPException(status_code=400, detail="Dosya boyutu 10 MB sınırını aşıyor.")
+        raise HTTPException(status_code=400, detail="File size exceeds the 10 MB limit.")
 
     filename = f"style_{uuid.uuid4().hex[:12]}{ext}"
     (settings.uploads_dir / filename).write_bytes(content)
@@ -178,8 +178,8 @@ async def api_analyze_brand(payload: dict):
 async def api_generate(
     req: GenerateLandingPageRequest,
     request: Request,
-    format: Literal["json", "html"] = Query(default="json", description="'html' verilirse doğrudan ham HTML döndürür"),
-    portable: bool = Query(default=False, description="format=html iken yüklenen görselleri base64 gömer"),
+    format: Literal["json", "html"] = Query(default="json", description="Return raw HTML directly when set to 'html'"),
+    portable: bool = Query(default=False, description="Embed uploaded images as inline base64 when format=html"),
 ):
     base_url = _request_base_url(request)
     try:
@@ -187,7 +187,7 @@ async def api_generate(
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc))
     except Exception as exc:
-        raise HTTPException(status_code=500, detail=f"Sayfa üretilirken hata oluştu: {exc}")
+        raise HTTPException(status_code=500, detail=f"Error generating page: {exc}")
 
     if format == "html":
         return HTMLResponse(
@@ -216,9 +216,9 @@ async def api_revise(
             llm_model=body.llm_model,
         )
     except FileNotFoundError:
-        raise HTTPException(status_code=404, detail="Sayfa bulunamadı.")
+        raise HTTPException(status_code=404, detail="Page not found.")
     except Exception as exc:
-        raise HTTPException(status_code=500, detail=f"Revizyon hatası: {exc}")
+        raise HTTPException(status_code=500, detail=f"Revision error: {exc}")
 
     if format == "html":
         return HTMLResponse(
@@ -233,7 +233,7 @@ async def api_revise(
 async def api_activate_version(slug: str, version: int, request: Request):
     updated = store.activate_version(slug, version)
     if not updated:
-        raise HTTPException(status_code=404, detail="Sayfa veya versiyon bulunamadı.")
+        raise HTTPException(status_code=404, detail="Page or version not found.")
     return _build_page_response(updated, _request_base_url(request))
 
 
@@ -254,7 +254,7 @@ async def api_get_page(
 ):
     page = store.get_page(slug, version=version)
     if not page:
-        raise HTTPException(status_code=404, detail="Sayfa bulunamadı.")
+        raise HTTPException(status_code=404, detail="Page not found.")
     if format == "html":
         return HTMLResponse(content=export_html(page, portable=portable))
     return _build_page_response(page, _request_base_url(request))
@@ -264,7 +264,7 @@ async def api_get_page(
 @app.delete("/api/v1/landing-pages/{slug}", dependencies=[Depends(verify_api_key)])
 async def api_delete_page(slug: str):
     if not store.delete_page(slug):
-        raise HTTPException(status_code=404, detail="Sayfa bulunamadı.")
+        raise HTTPException(status_code=404, detail="Page not found.")
     return {"deleted": True, "slug": slug}
 
 
@@ -273,7 +273,7 @@ async def api_delete_page(slug: str):
 async def api_download_html(slug: str, version: int | None = None, portable: bool = True):
     page = store.get_page(slug, version=version)
     if not page:
-        raise HTTPException(status_code=404, detail="Sayfa bulunamadı.")
+        raise HTTPException(status_code=404, detail="Page not found.")
     html_out = export_html(page, portable=portable)
     suffix = "-portable" if portable else ""
     filename = f"{slug}-v{page['version']}{suffix}.html"
@@ -286,10 +286,10 @@ async def api_download_html(slug: str, version: int | None = None, portable: boo
 
 @app.get("/p/{slug}", response_class=HTMLResponse)
 async def serve_cached_page(slug: str):
-    """Üretilen landing page'i RAM cache'ten milisaniyede servis eder (CNAME + Cache simülasyonu)."""
+    """Serves a generated landing page from the in-memory cache (CNAME + cache preview)."""
     html, cache_hit = store.get_cached_html(slug)
     if html is None:
-        raise HTTPException(status_code=404, detail="Yayınlanmış landing page bulunamadı.")
+        raise HTTPException(status_code=404, detail="Published landing page not found.")
     return HTMLResponse(
         content=html,
         headers={
@@ -331,5 +331,5 @@ async def api_track(ev: TrackingEventRequest):
 @app.get("/api/v1/landing-pages/{slug}/stats", dependencies=[Depends(verify_api_key)])
 async def api_page_stats(slug: str):
     if not store.get_page(slug):
-        raise HTTPException(status_code=404, detail="Sayfa bulunamadı.")
+        raise HTTPException(status_code=404, detail="Page not found.")
     return store.get_stats(slug)

@@ -1,6 +1,6 @@
 import re
 from collections import Counter
-from urllib.parse import urljoin, urlparse
+from urllib.parse import parse_qs, unquote, urljoin, urlparse
 
 import httpx
 from bs4 import BeautifulSoup
@@ -119,6 +119,19 @@ def _extract_fonts(css_text: str) -> list[str]:
     return found[:5]
 
 
+def _unwrap_nextjs_image(abs_url: str, base_url: str) -> str:
+    """
+    Unwraps Next.js /_next/image?url=...&w=... proxy URLs into the underlying direct
+    asset URL, since /_next/image returns HTTP 400 when query params like &q= are stripped.
+    """
+    parsed = urlparse(abs_url)
+    if parsed.path.rstrip("/").endswith("/_next/image"):
+        inner = parse_qs(parsed.query).get("url", [])
+        if inner and inner[0].strip():
+            return urljoin(base_url, unquote(inner[0].strip()))
+    return abs_url
+
+
 def _pick_logo(soup: BeautifulSoup, base_url: str) -> str:
     # 1) Check images inside header/nav first
     candidates: list[tuple[int, str]] = []
@@ -126,7 +139,7 @@ def _pick_logo(soup: BeautifulSoup, base_url: str) -> str:
         src = img.get("src") or img.get("data-src") or ""
         if not src or src.startswith("data:image/gif"):
             continue
-        abs_url = urljoin(base_url, src.strip())
+        abs_url = _unwrap_nextjs_image(urljoin(base_url, src.strip()), base_url)
         alt = (img.get("alt") or "").lower()
         cls = " ".join(img.get("class") or []).lower()
         img_id = (img.get("id") or "").lower()

@@ -32,6 +32,7 @@ Leave `AGENT_API_KEY` empty to disable authentication during local development.
 | `POST` | `/api/v1/uploads/image` | Yes | Upload a product image (`png, jpg, jpeg, webp, gif, svg`, max 8 MB) |
 | `POST` | `/api/v1/uploads/style-asset` | Yes | Upload a reference screenshot (`png, jpg, webp`) or style guide (`pdf, md, txt, css, json`, max 10 MB) |
 | `POST` | `/api/v1/landing-pages` | Yes | Generate a parametric landing page (`?format=json\|html&portable=true\|false`) |
+| `POST` | `/api/v1/landing-pages/from-marketplace` | Yes | Generate a landing page directly from a PlusClouds `public.marketplace_products` object |
 | `GET` | `/api/v1/landing-pages` | Yes | List all stored pages with pageview, click, and lead counts |
 | `GET` | `/api/v1/landing-pages/{slug}` | Yes | Fetch page metadata and HTML (`?version=N&format=json\|html&portable=true`) |
 | `POST` | `/api/v1/landing-pages/{slug}/revise` | Yes | Revise an existing page via natural-language instruction and save a new version |
@@ -108,6 +109,48 @@ Leave `AGENT_API_KEY` empty to disable authentication during local development.
   "versions": [{ "version": 1, "created_at": "2026-12-18 14:00:00 UTC", "note": "AI generate (plusclouds/glm-5.3-flash)" }],
   "created_at": "2026-12-18 14:00:00 UTC",
   "updated_at": "2026-12-18 14:00:00 UTC"
+}
+```
+
+### 1b. Generate from PlusClouds Marketplace Object — `POST /api/v1/landing-pages/from-marketplace`
+
+Accepts a serialized PlusClouds `public.marketplace_products` row directly (extra DB/ORM columns are ignored) along with optional related objects (`plans`, `media`, `thumbnail_url`, `market_name`, `category_name`, `provider_name`) and campaign overrides.
+
+**Behavior Notes:**
+* Automatically ignores the database default `subscription_type: "hourly"` when `product_type` is `"onetime"`.
+* Auto-extracts `reference_url` from `product.metadata` (`reference_url` / `source_url`) or `Source: https://...` inside `content` if not explicitly passed.
+* Supports the same `?format=json|html&portable=true|false` query parameters as `POST /api/v1/landing-pages`.
+* `plans`, `media`, and `thumbnail_url` may be passed either at the top level of the payload or nested directly inside `product`.
+
+**Request Body (JSON):**
+```json
+{
+  "product": {
+    "uuid": "5c2714a5-f361-49b5-b1f1-fc44fb7dde2c",
+    "name": "Rack-GPU Pro 128GB 4U AI Workstation",
+    "slug": "rack-gpu-pro-128gb-4u-ai-workstation-8cf1d7",
+    "description": "Top-tier on-prem LLM inference system: 4x AMD Radeon AI PRO R9700 (128GB VRAM), Threadripper 9960X, 64GB DDR5 ECC, 2500W PSU.",
+    "content": "GPU: 4 x AMD Radeon AI PRO R9700... Source: https://rackgpu.com. Price excludes 20% VAT.",
+    "highlights": ["128 GB GDDR6 VRAM", "2,560 GB/s aggregate bandwidth", "ROCm 10.0 + vLLM pre-installed"],
+    "product_type": "onetime",
+    "subscription_type": "hourly",
+    "is_service": false,
+    "is_public": true,
+    "tags": ["rackgpu", "gpu", "ai", "4u", "oem"],
+    "metadata": {}
+  },
+  "market_name": "PlusClouds OEM Datacenter Marketplace",
+  "thumbnail_url": "https://rackgpu.com/images/home/top-pro-128gb.webp",
+  "plans": [
+    {
+      "name": "Rack-GPU Pro 128GB 4U AI Workstation",
+      "sku": "RGPU-PRO-128",
+      "price": 21750,
+      "currency": "USD",
+      "is_public": true
+    }
+  ],
+  "language": "en"
 }
 ```
 

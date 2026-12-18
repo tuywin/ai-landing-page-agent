@@ -3,13 +3,26 @@ import unittest
 from pathlib import Path
 from unittest.mock import PropertyMock, patch
 
+from bs4 import BeautifulSoup
 from fastapi.testclient import TestClient
 
 import app.main as main_mod
 import app.services.storage as storage_mod
 from app.config import Settings, settings
-from app.schemas import BrandDNA, CtaLinkItem, GenerateLandingPageRequest, ProductImageItem, TrackingConfig
+from app.schemas import (
+    BrandDNA,
+    CtaLinkItem,
+    GenerateLandingPageRequest,
+    MarketplaceGenerateRequest,
+    MarketplaceMediaItem,
+    MarketplacePlanItem,
+    MarketplaceProduct,
+    ProductImageItem,
+    TrackingConfig,
+)
+from app.services.brand_analyzer import _pick_logo
 from app.services.html_postprocess import sanitize_and_inject_tracking
+from app.services.marketplace_adapter import map_marketplace_to_request
 from app.services.runner import slugify
 from app.services.storage import PageStore
 
@@ -131,6 +144,81 @@ class LandingPageAgentTests(unittest.TestCase):
             headers={"Authorization": "Bearer secret-test"},
         )
         self.assertEqual(auth_resp.status_code, 200)
+
+    def test_marketplace_adapter_onetime_ignores_hourly_default(self) -> None:
+        payload = MarketplaceGenerateRequest(
+            product=MarketplaceProduct.model_validate(
+                {
+                    "id": 42,
+                    "uuid": "5c2714a5-f361-49b5-b1f1-fc44fb7dde2c",
+                    "name": "Rack-GPU Pro 128GB 4U AI Workstation",
+                    "slug": "rack-gpu-pro-128gb",
+                    "description": "On-prem LLM inference workstation.",
+                    "content": "4x R9700 GPUs. Source: https://rackgpu.com. 2 years warranty.",
+                    "highlights": ["128 GB VRAM", "ROCm 10.0 + vLLM"],
+                    "product_type": "onetime",
+                    "subscription_type": "hourly",
+                    "is_service": False,
+                    "is_public": True,
+                    "tags": ["gpu", "ai", "4u"],
+                    "created_at": "2026-12-16T10:00:00Z",
+                    "payment_gateway_mappings": {"stripe": "price_123"},
+                }
+            ),
+            market_name="PlusClouds OEM Datacenter Marketplace",
+            thumbnail_url="https://rackgpu.com/images/home/top-pro-128gb.webp",
+            media=[
+                MarketplaceMediaItem(url="https://rackgpu.com/images/home/top-pro-128gb.webp", caption="Dup"),
+                MarketplaceMediaItem(url="https://rackgpu.com/images/home/side.webp", caption="Side view"),
+            ],
+            plans=[
+                MarketplacePlanItem(name="Pro 128GB", sku="RGPU-PRO-128", price=21750, currency="USD"),
+                MarketplacePlanItem(name="Hidden Internal", sku="INT-1", price=1, currency="USD", is_public=False),
+            ],
+            language="en",
+        )
+        req = map_marketplace_to_request(payload)
+        self.assertEqual(req.product_name, "Rack-GPU Pro 128GB 4U AI Workstation")
+        self.assertEqual(req.slug, "rack-gpu-pro-128gb")
+        self.assertEqual(req.reference_url, "https://rackgpu.com")
+        self.assertEqual(len(req.product_images), 2)
+        self.assertTrue(req.tracking.campaign_tag.startswith("mp_"))
+        self.assertEqual(req.cta_links[0].label, "Pro 128GB")
+        self.assertIn("21,750 USD", req.cta_links[0].price_note)
+        self.assertIn("one-time", req.cta_links[0].price_note)
+        self.assertNotIn("hourly", req.cta_links[0].price_note)
+        self.assertIn("RGPU-PRO-128", req.product_description)
+        self.assertNotIn("Hidden Internal", req.product_description)
+
+    def test_marketplace_adapter_recurring_and_policies(self) -> None:
+        payload = MarketplaceGenerateRequest(
+            product=MarketplaceProduct(
+                name="Managed Postgres Cluster",
+                sales_pitch="High-availability managed database on PlusClouds.",
+                product_type="subscription",
+                subscription_type="monthly",
+                is_service=True,
+                refund_policy="14-day refund window.",
+                eula="Standard PlusClouds SLA.",
+                plans=[MarketplacePlanItem(name="Starter", price=49.5, currency="EUR")],
+            ),
+            public_url="https://plusclouds.com/marketplace/postgres",
+        )
+        req = map_marketplace_to_request(payload)
+        self.assertEqual(req.cta_links[0].kind, "signup")
+        self.assertEqual(req.cta_links[0].price_note, "49.50 EUR / monthly")
+        self.assertIn("14-day refund window.", req.product_description)
+        self.assertIn("Standard PlusClouds SLA.", req.product_description)
+
+    def test_brand_analyzer_unwraps_nextjs_image(self) -> None:
+        html = (
+            "<html><body><header>"
+            '<img src="/_next/image?url=%2Fbrand%2Freddit-logo.png&w=256&q=75" alt="Reddit logo" />'
+            '<img src="/_next/image?url=%2Fbrand%2Frackgpu-logo.png&w=3840" alt="RackGPU logo" />'
+            "</header></body></html>"
+        )
+        soup = BeautifulSoup(html, "lxml")
+        self.assertEqual(_pick_logo(soup, "https://rackgpu.com"), "https://rackgpu.com/brand/rackgpu-logo.png")
 
 
 if __name__ == "__main__":

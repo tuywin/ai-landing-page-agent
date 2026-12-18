@@ -12,11 +12,13 @@ from fastapi.staticfiles import StaticFiles
 from app.config import settings
 from app.schemas import (
     GenerateLandingPageRequest,
+    MarketplaceGenerateRequest,
     PageResponse,
     ReviseLandingPageRequest,
     TrackingEventRequest,
 )
 from app.services.brand_analyzer import analyze_brand
+from app.services.marketplace_adapter import map_marketplace_to_request
 from app.services.runner import export_html, list_available_models, run_generate, run_revise
 from app.services.storage import store
 
@@ -188,6 +190,35 @@ async def api_generate(
         raise HTTPException(status_code=400, detail=str(exc))
     except Exception as exc:
         raise HTTPException(status_code=500, detail=f"Error generating page: {exc}")
+
+    if format == "html":
+        return HTMLResponse(
+            content=export_html(saved, portable=portable),
+            headers={"X-Slug": saved["slug"], "X-Version": str(saved["version"])},
+        )
+    return _build_page_response(saved, base_url)
+
+
+@app.post("/api/v1/landing-pages/from-marketplace", dependencies=[Depends(verify_api_key)])
+async def api_generate_from_marketplace(
+    payload: MarketplaceGenerateRequest,
+    request: Request,
+    format: Literal["json", "html"] = Query(default="json", description="Return raw HTML directly when set to 'html'"),
+    portable: bool = Query(default=False, description="Embed uploaded images as inline base64 when format=html"),
+):
+    """
+    Accepts a raw PlusClouds public.marketplace_products object (plus optional
+    related plans/media), maps it into GenerateLandingPageRequest, and generates
+    a landing page using the standard agent pipeline.
+    """
+    req = map_marketplace_to_request(payload)
+    base_url = _request_base_url(request)
+    try:
+        saved = await run_generate(req, api_base_url=base_url)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+    except Exception as exc:
+        raise HTTPException(status_code=500, detail=f"Error generating page from marketplace product: {exc}")
 
     if format == "html":
         return HTMLResponse(

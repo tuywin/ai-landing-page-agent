@@ -1,5 +1,5 @@
-from typing import Literal
-from pydantic import BaseModel, Field
+from typing import Any, Literal
+from pydantic import BaseModel, ConfigDict, Field
 
 
 class ProductImageItem(BaseModel):
@@ -146,3 +146,111 @@ class PageResponse(BaseModel):
     versions: list[PageVersionSummary] = Field(default_factory=list)
     created_at: str
     updated_at: str
+
+
+class MarketplacePlanItem(BaseModel):
+    """Optional pricing/catalog plan row related to public.marketplace_products."""
+
+    model_config = ConfigDict(extra="ignore")
+
+    id: int | str | None = None
+    uuid: str | None = None
+    name: str = Field(default="", description="Plan or SKU display name")
+    sku: str | None = None
+    price: float | int | str | None = None
+    currency: str = Field(default="USD", description="ISO currency code (e.g., USD, EUR, TRY)")
+    billing_period: str | None = Field(default=None, description="Optional override (e.g., monthly, yearly, onetime)")
+    price_note: str | None = Field(default=None, description="Optional pre-formatted price badge")
+    checkout_url: str | None = Field(default=None, description="Optional plan-specific purchase URL")
+    is_public: bool = True
+    is_active: bool = True
+    description: str | None = None
+
+
+class MarketplaceMediaItem(BaseModel):
+    """Optional media/gallery object related to public.marketplace_products."""
+
+    model_config = ConfigDict(extra="ignore")
+
+    url: str = Field(..., min_length=1, description="Publicly reachable image URL")
+    caption: str | None = None
+    alt: str | None = None
+    is_primary: bool = False
+
+
+class MarketplaceProduct(BaseModel):
+    """
+    Mirrors PlusClouds' public.marketplace_products table columns.
+    Extra database/ORM fields are ignored so serialized rows can be sent directly.
+    """
+
+    model_config = ConfigDict(extra="ignore")
+
+    id: int | str | None = None
+    uuid: str | None = None
+    name: str = Field(..., min_length=2, description="Product name (marketplace_products.name)")
+    sales_pitch: str | None = None
+    description: str | None = None
+    content: str | None = None
+    highlights: list[str] | None = None
+    after_sales_introduction: str | None = None
+    support_content: str | None = None
+    refund_policy: str | None = None
+    eula: str | None = None
+    subscription_type: str | None = Field(default="hourly", description="Enum (defaults to 'hourly' in DB; ignored when product_type='onetime')")
+    product_type: str | None = Field(default="onetime", description="Enum (e.g., 'onetime', 'subscription')")
+    slug: str | None = None
+    version: str | None = None
+    is_service: bool | None = False
+    is_in_maintenance: bool | None = False
+    is_public: bool | None = False
+    is_invisible: bool | None = False
+    is_active: bool | None = True
+    is_approved: bool | None = False
+    common_category_id: int | None = None
+    iam_account_id: int | None = None
+    iam_user_id: int | None = None
+    marketplace_market_id: int | None = None
+    marketplace_provider_id: int | None = None
+    tags: list[str] | None = None
+    metadata: dict[str, Any] | None = None
+    payment_gateway_mappings: Any = None
+    # Optional hydrated relations when an ORM serializer embeds them directly
+    thumbnail_url: str | None = None
+    plans: list[MarketplacePlanItem] | None = None
+    media: list[MarketplaceMediaItem | str] | None = None
+    images: list[MarketplaceMediaItem | str] | None = None
+    market_name: str | None = None
+    category_name: str | None = None
+    provider_name: str | None = None
+
+
+class MarketplaceGenerateRequest(BaseModel):
+    """
+    Accepts a raw PlusClouds public.marketplace_products object alongside optional
+    related objects (plans, media, market/provider names) and campaign overrides.
+    """
+
+    model_config = ConfigDict(extra="ignore")
+
+    product: MarketplaceProduct
+    plans: list[MarketplacePlanItem] = Field(default_factory=list, description="Related pricing plans / SKU items")
+    media: list[MarketplaceMediaItem | str] = Field(default_factory=list, description="Related product media / gallery images")
+    thumbnail_url: str = Field(default="", description="Primary thumbnail image URL")
+    market_name: str = Field(default="", description="Display name of the parent marketplace_markets record")
+    category_name: str = Field(default="", description="Display name of the related common_categories record")
+    provider_name: str = Field(default="", description="Display name of the related marketplace_providers record")
+    public_url: str = Field(default="", description="Public buyer-facing product page URL")
+    checkout_url: str = Field(default="", description="Direct checkout or order URL")
+    contact_url: str = Field(default="https://plusclouds.com/en/contact", description="Fallback enterprise quote/contact URL")
+    target_audience: str = Field(default="", description="Optional target audience override")
+    reference_url: str = Field(default="", description="Optional reference site URL for brand DNA (auto-extracted from metadata or content if omitted)")
+    style_guide: str = Field(default="", description="Optional visual/copy style guide")
+    brand_primary_color: str = Field(default="#00B8F1", description="Primary brand color (#hex)")
+    brand_accent_color: str = Field(default="#2563EB", description="Accent brand color (#hex)")
+    whatsapp_number: str = Field(default="", description="Optional WhatsApp number for campaign-tagged chat")
+    include_lead_form: bool = Field(default=True, description="Embed a lead capture form")
+    language: Literal["tr", "en"] = Field(default="en", description="Generated landing page language")
+    llm_provider: Literal["plusclouds", "gemini", "auto"] = Field(default="auto")
+    llm_model: str = Field(default="")
+    tracking: TrackingConfig | None = Field(default=None, description="Optional tracking overrides (defaults generated from slug/uuid)")

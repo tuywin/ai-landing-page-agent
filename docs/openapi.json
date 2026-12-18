@@ -854,6 +854,105 @@
         }
       }
     },
+    "/api/v1/landing-pages/from-marketplace": {
+      "post": {
+        "summary": "Api Generate From Marketplace",
+        "description": "Accepts a raw PlusClouds public.marketplace_products object (plus optional\nrelated plans/media), maps it into GenerateLandingPageRequest, and generates\na landing page using the standard agent pipeline.",
+        "operationId": "api_generate_from_marketplace_api_v1_landing_pages_from_marketplace_post",
+        "parameters": [
+          {
+            "name": "format",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "json",
+                "html"
+              ],
+              "type": "string",
+              "description": "Return raw HTML directly when set to 'html'",
+              "default": "json",
+              "title": "Format"
+            },
+            "description": "Return raw HTML directly when set to 'html'"
+          },
+          {
+            "name": "portable",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "description": "Embed uploaded images as inline base64 when format=html",
+              "default": false,
+              "title": "Portable"
+            },
+            "description": "Embed uploaded images as inline base64 when format=html"
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          },
+          {
+            "name": "x-api-key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Api-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MarketplaceGenerateRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/landing-pages/{slug}/revise": {
       "post": {
         "summary": "Api Revise",
@@ -2442,6 +2541,770 @@
         },
         "type": "object",
         "title": "HTTPValidationError"
+      },
+      "MarketplaceGenerateRequest": {
+        "properties": {
+          "product": {
+            "$ref": "#/components/schemas/MarketplaceProduct"
+          },
+          "plans": {
+            "items": {
+              "$ref": "#/components/schemas/MarketplacePlanItem"
+            },
+            "type": "array",
+            "title": "Plans",
+            "description": "Related pricing plans / SKU items"
+          },
+          "media": {
+            "items": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/MarketplaceMediaItem"
+                },
+                {
+                  "type": "string"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Media",
+            "description": "Related product media / gallery images"
+          },
+          "thumbnail_url": {
+            "type": "string",
+            "title": "Thumbnail Url",
+            "description": "Primary thumbnail image URL",
+            "default": ""
+          },
+          "market_name": {
+            "type": "string",
+            "title": "Market Name",
+            "description": "Display name of the parent marketplace_markets record",
+            "default": ""
+          },
+          "category_name": {
+            "type": "string",
+            "title": "Category Name",
+            "description": "Display name of the related common_categories record",
+            "default": ""
+          },
+          "provider_name": {
+            "type": "string",
+            "title": "Provider Name",
+            "description": "Display name of the related marketplace_providers record",
+            "default": ""
+          },
+          "public_url": {
+            "type": "string",
+            "title": "Public Url",
+            "description": "Public buyer-facing product page URL",
+            "default": ""
+          },
+          "checkout_url": {
+            "type": "string",
+            "title": "Checkout Url",
+            "description": "Direct checkout or order URL",
+            "default": ""
+          },
+          "contact_url": {
+            "type": "string",
+            "title": "Contact Url",
+            "description": "Fallback enterprise quote/contact URL",
+            "default": "https://plusclouds.com/en/contact"
+          },
+          "target_audience": {
+            "type": "string",
+            "title": "Target Audience",
+            "description": "Optional target audience override",
+            "default": ""
+          },
+          "reference_url": {
+            "type": "string",
+            "title": "Reference Url",
+            "description": "Optional reference site URL for brand DNA (auto-extracted from metadata or content if omitted)",
+            "default": ""
+          },
+          "style_guide": {
+            "type": "string",
+            "title": "Style Guide",
+            "description": "Optional visual/copy style guide",
+            "default": ""
+          },
+          "brand_primary_color": {
+            "type": "string",
+            "title": "Brand Primary Color",
+            "description": "Primary brand color (#hex)",
+            "default": "#00B8F1"
+          },
+          "brand_accent_color": {
+            "type": "string",
+            "title": "Brand Accent Color",
+            "description": "Accent brand color (#hex)",
+            "default": "#2563EB"
+          },
+          "whatsapp_number": {
+            "type": "string",
+            "title": "Whatsapp Number",
+            "description": "Optional WhatsApp number for campaign-tagged chat",
+            "default": ""
+          },
+          "include_lead_form": {
+            "type": "boolean",
+            "title": "Include Lead Form",
+            "description": "Embed a lead capture form",
+            "default": true
+          },
+          "language": {
+            "type": "string",
+            "enum": [
+              "tr",
+              "en"
+            ],
+            "title": "Language",
+            "description": "Generated landing page language",
+            "default": "en"
+          },
+          "llm_provider": {
+            "type": "string",
+            "enum": [
+              "plusclouds",
+              "gemini",
+              "auto"
+            ],
+            "title": "Llm Provider",
+            "default": "auto"
+          },
+          "llm_model": {
+            "type": "string",
+            "title": "Llm Model",
+            "default": ""
+          },
+          "tracking": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TrackingConfig"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Optional tracking overrides (defaults generated from slug/uuid)"
+          }
+        },
+        "type": "object",
+        "required": [
+          "product"
+        ],
+        "title": "MarketplaceGenerateRequest",
+        "description": "Accepts a raw PlusClouds public.marketplace_products object alongside optional\nrelated objects (plans, media, market/provider names) and campaign overrides."
+      },
+      "MarketplaceMediaItem": {
+        "properties": {
+          "url": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Url",
+            "description": "Publicly reachable image URL"
+          },
+          "caption": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Caption"
+          },
+          "alt": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Alt"
+          },
+          "is_primary": {
+            "type": "boolean",
+            "title": "Is Primary",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "url"
+        ],
+        "title": "MarketplaceMediaItem",
+        "description": "Optional media/gallery object related to public.marketplace_products."
+      },
+      "MarketplacePlanItem": {
+        "properties": {
+          "id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Id"
+          },
+          "uuid": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Uuid"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name",
+            "description": "Plan or SKU display name",
+            "default": ""
+          },
+          "sku": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sku"
+          },
+          "price": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "integer"
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Price"
+          },
+          "currency": {
+            "type": "string",
+            "title": "Currency",
+            "description": "ISO currency code (e.g., USD, EUR, TRY)",
+            "default": "USD"
+          },
+          "billing_period": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Billing Period",
+            "description": "Optional override (e.g., monthly, yearly, onetime)"
+          },
+          "price_note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Price Note",
+            "description": "Optional pre-formatted price badge"
+          },
+          "checkout_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Checkout Url",
+            "description": "Optional plan-specific purchase URL"
+          },
+          "is_public": {
+            "type": "boolean",
+            "title": "Is Public",
+            "default": true
+          },
+          "is_active": {
+            "type": "boolean",
+            "title": "Is Active",
+            "default": true
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          }
+        },
+        "type": "object",
+        "title": "MarketplacePlanItem",
+        "description": "Optional pricing/catalog plan row related to public.marketplace_products."
+      },
+      "MarketplaceProduct": {
+        "properties": {
+          "id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Id"
+          },
+          "uuid": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Uuid"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 2,
+            "title": "Name",
+            "description": "Product name (marketplace_products.name)"
+          },
+          "sales_pitch": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sales Pitch"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "content": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Content"
+          },
+          "highlights": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Highlights"
+          },
+          "after_sales_introduction": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "After Sales Introduction"
+          },
+          "support_content": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Support Content"
+          },
+          "refund_policy": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Refund Policy"
+          },
+          "eula": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Eula"
+          },
+          "subscription_type": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Subscription Type",
+            "description": "Enum (defaults to 'hourly' in DB; ignored when product_type='onetime')",
+            "default": "hourly"
+          },
+          "product_type": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Product Type",
+            "description": "Enum (e.g., 'onetime', 'subscription')",
+            "default": "onetime"
+          },
+          "slug": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Slug"
+          },
+          "version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Version"
+          },
+          "is_service": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Is Service",
+            "default": false
+          },
+          "is_in_maintenance": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Is In Maintenance",
+            "default": false
+          },
+          "is_public": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Is Public",
+            "default": false
+          },
+          "is_invisible": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Is Invisible",
+            "default": false
+          },
+          "is_active": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Is Active",
+            "default": true
+          },
+          "is_approved": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Is Approved",
+            "default": false
+          },
+          "common_category_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Common Category Id"
+          },
+          "iam_account_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Iam Account Id"
+          },
+          "iam_user_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Iam User Id"
+          },
+          "marketplace_market_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Marketplace Market Id"
+          },
+          "marketplace_provider_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Marketplace Provider Id"
+          },
+          "tags": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tags"
+          },
+          "metadata": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Metadata"
+          },
+          "payment_gateway_mappings": {
+            "title": "Payment Gateway Mappings"
+          },
+          "thumbnail_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Thumbnail Url"
+          },
+          "plans": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/MarketplacePlanItem"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Plans"
+          },
+          "media": {
+            "anyOf": [
+              {
+                "items": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/MarketplaceMediaItem"
+                    },
+                    {
+                      "type": "string"
+                    }
+                  ]
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Media"
+          },
+          "images": {
+            "anyOf": [
+              {
+                "items": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/MarketplaceMediaItem"
+                    },
+                    {
+                      "type": "string"
+                    }
+                  ]
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Images"
+          },
+          "market_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Market Name"
+          },
+          "category_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Category Name"
+          },
+          "provider_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Provider Name"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name"
+        ],
+        "title": "MarketplaceProduct",
+        "description": "Mirrors PlusClouds' public.marketplace_products table columns.\nExtra database/ORM fields are ignored so serialized rows can be sent directly."
       },
       "PageResponse": {
         "properties": {

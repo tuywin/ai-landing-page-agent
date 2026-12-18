@@ -133,6 +133,29 @@ curl -X POST "http://127.0.0.1:8000/api/v1/landing-pages?format=html&portable=tr
 
 ---
 
+## CI/CD & Docker Registry (GitHub Actions)
+
+[`.github/workflows/docker-publish.yml`](./.github/workflows/docker-publish.yml) runs automatically on pushes to `main`, `v*` tags, pull requests targeting `main`, and manual `workflow_dispatch`:
+
+1. **`test`** — Installs dependencies on Python 3.13, runs `py_compile`, executes the isolated `unittest` suite (`python -m unittest discover -s tests -v`), and verifies `app.cli --help`.
+2. **`docker`** — Builds the `linux/amd64` Docker image with Buildx, starts the container in a live smoke test (`/api/v1/health` and `/openapi.json`), and conditionally pushes the tagged image to your Docker registry.
+
+### Required GitHub Repository Secrets
+
+Configure these under **Settings → Secrets and variables → Actions**:
+
+| Secret | Required to Push | Description |
+| :--- | :--- | :--- |
+| `REGISTRY_URL` | Yes | Registry hostname (e.g., `registry.plusclouds.com`) |
+| `REGISTRY_USERNAME` | Yes | Registry username or service account |
+| `REGISTRY_PASSWORD` | Yes | Registry password or access token |
+| `REGISTRY_NAMESPACE` | No | Optional registry namespace/project (defaults to lowercase repository owner) |
+
+* **Safe fallback:** When registry secrets are not configured (or on pull requests), the workflow still runs unit tests, builds the Docker image, and verifies the container smoke test, cleanly skipping the push step.
+* **Published image tags:** `main`, `latest` (on the default branch), `sha-<commit>`, and semantic version tags on `v*` releases.
+
+---
+
 ## About the Author
 
 Built by **Emir Yıldız** ([@tuywin](https://github.com/tuywin)) in collaboration with **[PlusClouds](https://plusclouds.com)** as part of the AI Dynamic Marketing & growth automation initiative for **Eaglet** and **LeadOcean**.

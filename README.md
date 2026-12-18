@@ -120,5 +120,8 @@ curl -X POST "http://127.0.0.1:8000/api/v1/landing-pages?format=html&portable=tr
   -o landing.html
 ```
 
+* **Tam API Referansı:** [`docs/API.md`](./docs/API.md)
+* **OpenAPI 3.1 JSON (Postman / n8n import):** [`docs/openapi.json`](./docs/openapi.json)
 * **Swagger / OpenAPI:** `http://127.0.0.1:8000/docs`
+* **ReDoc:** `http://127.0.0.1:8000/redoc`
 * **Web Studio (Opsiyonel):** `http://127.0.0.1:8000`

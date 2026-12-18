@@ -133,6 +133,13 @@ def _pick_logo(soup: BeautifulSoup, base_url: str) -> str:
         src_low = abs_url.lower()
 
         score = 0
+        third_party_brands = (
+            "facebook", "instagram", "tiktok", "linkedin", "google-ads", "meta.",
+            "twitter", "youtube", "whatsapp", "reddit", "shopify", "chatgpt",
+            "openai", "partner", "ga4", "gtm", "merchant", "search-console",
+        )
+        if any(tp in src_low for tp in third_party_brands):
+            continue
         if "logo" in src_low or "logo" in alt or "logo" in cls or "logo" in img_id:
             score += 5
         if img.find_parent(["header", "nav"]):
